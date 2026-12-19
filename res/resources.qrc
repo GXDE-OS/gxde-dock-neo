@@ -16,7 +16,18 @@
         <file>translations/battery_control.locale</file>
     </qresource>
     <qresource prefix="/ui">
-        <file>interfaces/MainWindow.qml</file>
+        <file>interfaces/dock/Dock.qml</file>
+        <file>interfaces/dock/DockMetrics.qml</file>
+        <file>interfaces/dock/DockIcon.qml</file>
+        <file>interfaces/dock/DockItemArea.qml</file>
+        <file>interfaces/dock/DockTip.qml</file>
+        <file>interfaces/dock/ChoiceMenuItem.qml</file>
+        <file>interfaces/dock/RunningIndicator.qml</file>
+        <file>interfaces/dock/LauncherItem.qml</file>
+        <file>interfaces/dock/AppItem.qml</file>
+        <file>interfaces/dock/TrayArea.qml</file>
+        <file>interfaces/dock/DateTimeItem.qml</file>
+        <file>interfaces/dock/ShowDesktopItem.qml</file>
         <file>interfaces/app_indicator/AppIndicator.qml</file>
         <file>interfaces/app_drawer/AppDrawer.qml</file>
         <file>interfaces/app_drawer/AppDrawerIconButton.qml</file>

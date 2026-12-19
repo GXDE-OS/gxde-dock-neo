@@ -91,6 +91,34 @@
     </message>
 </context>
 <context>
+    <name>AppItem</name>
+    <message>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="83"/>
+        <source>Open new window</source>
+        <translation>打开新窗口</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="83"/>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="88"/>
+        <source>Undock</source>
+        <translation>移除驻留</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="88"/>
+        <source>Dock</source>
+        <translation>驻留</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="92"/>
+        <source>Close All</source>
+        <translation>关闭所有</translation>
+    </message>
+</context>
+<context>
     <name>Calendar</name>
     <message>
         <source>Calendar</source>
@@ -328,6 +356,44 @@
     </message>
 </context>
 <context>
+    <name>Dock</name>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="136"/>
+        <source>Mode</source>
+        <translation>模式</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="138"/>
+        <source>Fashion Mode</source>
+        <translation>时尚模式</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="143"/>
+        <source>Efficient Mode</source>
+        <translation>高效模式</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="150"/>
+        <source>Size</source>
+        <translation>大小</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="153"/>
+        <source>Large</source>
+        <translation>大</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="158"/>
+        <source>Medium</source>
+        <translation>中</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="163"/>
+        <source>Small</source>
+        <translation>小</translation>
+    </message>
+</context>
+<context>
     <name>FramelessWindow</name>
     <message>
         <location filename="../lib/3rdparty/qwindowkit/examples/qml/FramelessWindow.qml" line="15"/>
@@ -385,6 +451,14 @@
     <message>
         <source>Search</source>
         <translation type="vanished">搜索</translation>
+    </message>
+</context>
+<context>
+    <name>LauncherItem</name>
+    <message>
+        <location filename="../res/interfaces/dock/LauncherItem.qml" line="25"/>
+        <source>Launcher</source>
+        <translation>启动器</translation>
     </message>
 </context>
 <context>
@@ -844,6 +918,14 @@
         <location filename="../lib/3rdparty/pavucontrol-qt/src/rolewidget.cc" line="59"/>
         <source>pa_ext_stream_restore_write() failed</source>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ShowDesktopItem</name>
+    <message>
+        <location filename="../res/interfaces/dock/ShowDesktopItem.qml" line="26"/>
+        <source>Show Desktop</source>
+        <translation>显示桌面</translation>
     </message>
 </context>
 <context>

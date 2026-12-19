@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "src/dock/window_tracker/window_tracker.h"
+
+#include <QGuiApplication>
+
+#include "absl/log/log.h"
+#include "src/dock/window_tracker/wlr_window_tracker.h"
+#include "src/dock/window_tracker/xcb_window_tracker.h"
+
+namespace dock {
+namespace {
+
+/// For sessions we cannot track: the dock still shows its docked apps.
+class NullWindowTracker : public WindowTracker {
+ public:
+  using WindowTracker::WindowTracker;
+
+  QList<WindowInfo> Windows() const override { return {}; }
+  void Activate(WindowId) override {}
+  void Minimize(WindowId) override {}
+  void Close(WindowId) override {}
+};
+
+}  // namespace
+
+std::unique_ptr<WindowTracker> CreateWindowTracker(QObject* parent) {
+  const QString platform = QGuiApplication::platformName();
+
+  if (platform == QLatin1String("xcb")) {
+    LOG(INFO) << "Tracking windows through EWMH.";
+    return std::make_unique<XcbWindowTracker>(parent);
+  }
+
+  if (platform.startsWith(QLatin1String("wayland"))) {
+    // KWin does not offer wlr-foreign-toplevel-management; the tracker then
+    // stays empty, which is the same as the null tracker.
+    LOG(INFO) << "Tracking windows through wlr-foreign-toplevel-management.";
+    return std::make_unique<WlrWindowTracker>(parent);
+  }
+
+  LOG(WARNING) << "No window tracking for the platform "
+               << platform.toStdString() << ".";
+  return std::make_unique<NullWindowTracker>(parent);
+}
+
+}  // namespace dock

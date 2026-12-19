@@ -32,7 +32,12 @@ XdgIconHandler::XdgIconHandler() : QQuickImageProvider(
 
 QPixmap XdgIconHandler::requestPixmap(const QString& id, QSize* size,
     const QSize& requested) {
-  QIcon icon = QIcon::fromTheme(id);
+  // Desktop files may name an icon file instead of a theme icon.
+  QIcon icon = id.startsWith(QLatin1Char('/')) ? QIcon(id)
+    : QIcon::fromTheme(id);
+  if (icon.isNull()) {
+    icon = QIcon::fromTheme(QStringLiteral("application-x-desktop"));
+  }
   int size_read = 48;
   if (requested.isValid() && requested.width() > 0) {
     size_read = requested.width();

@@ -16,6 +16,8 @@ depends=(
     'libdbusmenu-lxqt'
     'libpulse'
     'glib2'
+    'libxcb'
+    'gxtk7'
 )
 makedepends=(
     'cmake'
@@ -25,9 +27,6 @@ makedepends=(
     'wayland-protocols'
     'libxkbcommon'
     'git'
-)
-optdepends=(
-    'libxcb: X11/Xorg session support'
 )
 # Build straight from this repository's source tree (the parent of the
 # directory holding this PKGBUILD) instead of downloading a remote tarball.

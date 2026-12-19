@@ -21,7 +21,8 @@ Build-Depends: debhelper-compat (= 13),
  extra-cmake-modules,
  liblayershellqtinterface-dev (>= 6) | qt6-wayland-private-dev (>= 6.9),
  libglib2.0-dev,
- libpulse-dev
+ libpulse-dev,
+ libxcb1-dev
 Standards-Version: 4.6.2
 Homepage: https://github.com/MarcusPy827/Husky-Panel
 Rules-Requires-Root: no

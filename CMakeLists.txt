@@ -4,7 +4,7 @@
 
 cmake_minimum_required(VERSION 3.16)
 
-project(HuskyPanel VERSION 1.0.2 LANGUAGES CXX C)
+project(GxdeDock VERSION 1.0.2 LANGUAGES CXX C)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
@@ -50,11 +50,11 @@ pkg_check_modules(WaylandClient
   IMPORTED_TARGET
 )
 
-pkg_check_modules(XCB xcb IMPORTED_TARGET)
+pkg_check_modules(XCB REQUIRED xcb IMPORTED_TARGET)
 
 pkg_check_modules(PULSE REQUIRED libpulse IMPORTED_TARGET)
 
-pkg_check_modules(GIO REQUIRED gio-2.0 IMPORTED_TARGET)
+pkg_check_modules(GIO REQUIRED gio-2.0 gio-unix-2.0 IMPORTED_TARGET)
 
 find_package(QT 
   NAMES Qt6 
@@ -225,6 +225,23 @@ set(FRONTEND_SOURCES
   src/components/network_control/network_control_handler.cc
 )
 
+set(DOCK_SOURCES
+  src/dock/dock_settings.h
+  src/dock/dock_settings.cc
+  src/dock/dock_actions.h
+  src/dock/dock_actions.cc
+  src/dock/dock_window.h
+  src/dock/dock_window.cc
+  src/dock/task_model.h
+  src/dock/task_model.cc
+  src/dock/window_tracker/window_tracker.h
+  src/dock/window_tracker/window_tracker.cc
+  src/dock/window_tracker/xcb_window_tracker.h
+  src/dock/window_tracker/xcb_window_tracker.cc
+  src/dock/window_tracker/wlr_window_tracker.h
+  src/dock/window_tracker/wlr_window_tracker.cc
+)
+
 set(CONFIG_LOADER_SOURCES
   src/config_loader/path_finder/path_finder.h
   src/config_loader/path_finder/path_finder.cc
@@ -244,6 +261,7 @@ set(COMMON_SOURCES
   ${UTIL_SOURCES}
   ${BACKEND_SOURCES}
   ${FRONTEND_SOURCES}
+  ${DOCK_SOURCES}
   ${CONFIG_LOADER_SOURCES}
   ${I18N_SOURCES}
 )
@@ -323,20 +341,20 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     "/i18n"
   )
 
-  qt_add_executable(HuskyPanel
+  qt_add_executable(GxdeDock
     MANUAL_FINALIZATION
     ${PROJECT_SOURCES}
     ${QM_FILES}
     res/resources.qrc
   )
 
-  qt6_generate_wayland_protocol_client_sources(HuskyPanel
+  qt6_generate_wayland_protocol_client_sources(GxdeDock
     FILES
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/wlr-foreign-toplevel-management-unstable-v1.xml
   )
 
   if(USE_VENDORED_LIBS OR DEBIAN_PRESET)
-    target_include_directories(HuskyPanel PRIVATE
+    target_include_directories(GxdeDock PRIVATE
       "${CMAKE_CURRENT_SOURCE_DIR}/lib/3rdparty/libdbusmenu/src"
       "${CMAKE_CURRENT_BINARY_DIR}/cmake/libdbusmenu/dbusmenu-build/src"
     )
@@ -346,7 +364,7 @@ else()
     message(FATAL_ERROR "Ewwww... This will never work in Android...")
 
   else()
-    add_executable(HuskyPanel
+    add_executable(GxdeDock
       ${PROJECT_SOURCES}
     )
 
@@ -356,13 +374,13 @@ else()
 endif()
 
 if(COMMAND qt_add_lupdate)
-  qt_add_lupdate(HuskyPanel
+  qt_add_lupdate(GxdeDock
     TS_FILES 
     ${TS_FILES}
   )
 endif()
 
-target_link_libraries(HuskyPanel 
+target_link_libraries(GxdeDock 
   PRIVATE
   -Wl,-Bstatic
   absl::strings
@@ -386,16 +404,16 @@ target_link_libraries(HuskyPanel
   KF6::Service
   PkgConfig::PULSE
   PkgConfig::GIO
-  $<$<BOOL:${XCB_FOUND}>:PkgConfig::XCB>
+  PkgConfig::XCB
 )
 
-set_target_properties(HuskyPanel PROPERTIES
-  OUTPUT_NAME husky-panel
+set_target_properties(GxdeDock PROPERTIES
+  OUTPUT_NAME gxde-dock
 )
 
 include(GNUInstallDirs)
 install(TARGETS 
-  HuskyPanel
+  GxdeDock
   BUNDLE DESTINATION .
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
@@ -422,16 +440,16 @@ if(INSTALL_KWIN_PLUGIN)
 endif()
 
 if(QT_VERSION_MAJOR EQUAL 6)
-  qt_finalize_executable(HuskyPanel)
+  qt_finalize_executable(GxdeDock)
 endif()
 
 include(CTest)
 if(BUILD_TESTING)
-  add_executable(HuskyPanelTest
+  add_executable(GxdeDockTest
     ${COMMON_SOURCES}
     src/utils/color_palette_wrapper/color_palette_wrapper_test.cc
   )
-  target_link_libraries(HuskyPanelTest PRIVATE
+  target_link_libraries(GxdeDockTest PRIVATE
     Qt${QT_VERSION_MAJOR}::Widgets
     Qt${QT_VERSION_MAJOR}::Quick
     QWindowKit::Widgets
@@ -443,7 +461,7 @@ if(BUILD_TESTING)
   )
 
   include(GoogleTest)
-  gtest_discover_tests(HuskyPanelTest)
+  gtest_discover_tests(GxdeDockTest)
 endif()
 
-target_include_directories(HuskyPanel PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(GxdeDock PRIVATE ${PROJECT_SOURCE_DIR})

@@ -25,9 +25,8 @@ BuildRequires:  kf6-kservice-devel
 BuildRequires:  extra-cmake-modules
 BuildRequires:  pkgconfig(libpulse)
 BuildRequires:  pkgconfig(gio-2.0)
-
-# Optional: enables XCB/X11 session support
-# BuildRequires:  libxcb-devel
+BuildRequires:  pkgconfig(gio-unix-2.0)
+BuildRequires:  libxcb-devel
 
 Requires:       qt6-qtbase
 Requires:       qt6-qtdeclarative
@@ -56,7 +55,7 @@ Plasma 6 / KWin.
 %files
 %license COPYING
 %doc README.md CHANGELOG
-%{_bindir}/husky-panel
+%{_bindir}/gxde-dock
 %{_datadir}/kwin/scripts/marcus-app-bridge/
 
 %changelog
