@@ -104,6 +104,18 @@ void DockWindow::place(int width, int height) {
   }
 }
 
+void DockWindow::setPanelRect(const QRect& rect) {
+  if (window_ == nullptr) {
+    return;
+  }
+  // The whole window needs no mask.
+  const QRegion mask = rect.contains(QRect(QPoint(), window_->size()))
+    ? QRegion() : QRegion(rect);
+  if (window_->mask() != mask) {
+    window_->setMask(mask);
+  }
+}
+
 void DockWindow::PlaceOnWayland() {
   auto* layer = LayerShellQt::Window::get(window_);
   // Anchored to the bottom edge only: the compositor centres the surface

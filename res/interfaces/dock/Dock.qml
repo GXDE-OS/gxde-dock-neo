@@ -25,13 +25,22 @@ Window {
 
   readonly property rect screenGeometry: DockWindow.screenGeometry // qmllint disable unqualified
   readonly property int panelHeight: dockMetrics.itemHeight
-  readonly property int panelWidth: dockMetrics.fashion
-    ? Math.min(fashionRow.implicitWidth + 2 * dockMetrics.panelMargin,
-               screenGeometry.width - 2 * dockMetrics.fashionScreenPadding)
+  // The fashion panel changes width as apps come and go and the tray folds,
+  // inside a window as wide as it may get: resizing and moving the window
+  // itself on every step of a fold would shake the dock.
+  readonly property int windowWidth: dockMetrics.fashion
+    ? screenGeometry.width - 2 * dockMetrics.fashionScreenPadding
     : screenGeometry.width
+  readonly property int panelWidth: dockMetrics.fashion
+    ? Math.min(Math.ceil(fashionRow.implicitWidth) + 2 * dockMetrics.panelMargin,
+               windowWidth)
+    : windowWidth
+  // Whole pixels, so the icons do not blur or wobble while it changes.
+  readonly property int panelX: Math.round((windowWidth - panelWidth) / 2)
 
-  onPanelWidthChanged: placeTimer.restart()
+  onWindowWidthChanged: placeTimer.restart()
   onPanelHeightChanged: placeTimer.restart()
+  onPanelWidthChanged: updatePanel()
   Component.onCompleted: {
     DockWindow.attach(root) // qmllint disable unqualified
     placeTimer.restart()
@@ -44,37 +53,42 @@ Window {
     onTriggered: {
       if (root.panelWidth <= 0)
         return
-      DockWindow.place(root.panelWidth, root.panelHeight) // qmllint disable unqualified
-      root.updateBlur()
+      DockWindow.place(root.windowWidth, root.panelHeight) // qmllint disable unqualified
+      root.updatePanel()
     }
   }
 
-  function updateBlur() {
+  // Input, and the blur behind, only where the panel is.
+  function updatePanel() {
+    if (windowWidth <= 0)
+      return
+    const panel = Qt.rect(panelX, 0, panelWidth, panelHeight)
+    DockWindow.setPanelRect(panel) // qmllint disable unqualified
     if (Gx.WindowEffects.isBlurSupported())
-      Gx.WindowEffects.setBlurBehind(root, Qt.rect(0, 0, panelWidth, panelHeight),
+      Gx.WindowEffects.setBlurBehind(root, panel,
                                      dockMetrics.fashion ? dockMetrics.fashionRadius : 0)
   }
 
   // Panel background. The fashion panel rounds only its top corners.
+  // One shape: the colour is see-through, and a second shape over the bottom
+  // corners would darken where the two overlap.
   Rectangle {
-    anchors.fill: parent
-    radius: dockMetrics.fashion ? dockMetrics.fashionRadius : 0
+    x: root.panelX
+    width: root.panelWidth
+    height: parent.height
+    topLeftRadius: dockMetrics.fashion ? dockMetrics.fashionRadius : 0
+    topRightRadius: topLeftRadius
+    bottomLeftRadius: 0
+    bottomRightRadius: 0
     color: dockMetrics.panelColor
-
-    Rectangle {
-      visible: dockMetrics.fashion
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.bottom: parent.bottom
-      height: parent.radius
-      color: dockMetrics.panelColor
-    }
   }
 
   // Right click on the empty panel.
   MouseArea {
     id: panelArea
-    anchors.fill: parent
+    x: root.panelX
+    width: root.panelWidth
+    height: parent.height
     acceptedButtons: Qt.RightButton
     onClicked: (mouse) => dockMenu.openAt(panelArea, mouse.x, mouse.y)
 
@@ -292,7 +306,7 @@ Window {
   Row {
     id: fashionRow
     visible: dockMetrics.fashion
-    anchors.horizontalCenter: parent.horizontalCenter
+    x: root.panelX + Math.round((root.panelWidth - implicitWidth) / 2)
     height: parent.height
 
     LauncherItem { metrics: dockMetrics }

@@ -366,37 +366,37 @@
 <context>
     <name>Dock</name>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="87"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="101"/>
         <source>Mode</source>
         <translation>模式</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="89"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="103"/>
         <source>Fashion Mode</source>
         <translation>时尚模式</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="94"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="108"/>
         <source>Efficient Mode</source>
         <translation>高效模式</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="101"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="115"/>
         <source>Size</source>
         <translation>大小</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="104"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="118"/>
         <source>Large</source>
         <translation>大</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="109"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="123"/>
         <source>Medium</source>
         <translation>中</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="114"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="128"/>
         <source>Small</source>
         <translation>小</translation>
     </message>

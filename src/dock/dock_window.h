@@ -17,9 +17,11 @@ namespace dock {
  *        reserves its space, through layer-shell on Wayland and an EWMH dock
  *        window with a strut on X11.
  *
- * @details QML decides the panel size; this class only knows how to put a
- *          window of that size on screen. The window is exactly as large as
- *          the visible panel, so nothing depends on compositing.
+ * @details QML decides the window and panel sizes; this class only knows how
+ *          to put a window of that size on screen. The window may be wider
+ *          than the panel, so the panel can change width without the window
+ *          moving: it then takes input, and on X11 shows, only where the
+ *          panel is, so nothing depends on compositing.
  */
 class DockWindow : public QObject {
   Q_OBJECT
@@ -35,6 +37,8 @@ class DockWindow : public QObject {
   Q_INVOKABLE void attach(QQuickWindow* window);
   /// Resizes the window to @p width x @p height and re-anchors it.
   Q_INVOKABLE void place(int width, int height);
+  /// Limits the window to @p rect, in window coordinates: the panel.
+  Q_INVOKABLE void setPanelRect(const QRect& rect);
 
  signals:
   void ScreenGeometryChanged();

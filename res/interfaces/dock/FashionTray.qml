@@ -21,22 +21,27 @@ Item {
   // The icon shown by the folded tray because it asks for attention.
   property string attentionService: ""
 
-  // Positions along the tray; an empty group takes no room.
-  function gapped(w) {
-    return w > 0 ? w + spacing : 0
+  // Positions along the tray; an empty group takes no room. A group that
+  // folds away, from its full width, takes its gap with it as it narrows,
+  // so nothing jumps.
+  function gapped(w, full) {
+    if (w <= 0)
+      return 0
+    return w + (full > w ? spacing * w / full : spacing)
   }
-  readonly property int normalX: leftSplitter.width + spacing
-  readonly property int afterNormal: normalX + gapped(normalClip.width)
-  readonly property int holdX: expanded ? afterNormal
-                                        : afterNormal + foldButton.width + spacing
-  readonly property int controlX: expanded ? afterNormal + gapped(heldRow.width)
-                                           : afterNormal
-  readonly property int attentionX: expanded || heldRow.width === 0
+  readonly property real normalX: leftSplitter.width + spacing
+  readonly property real afterNormal: normalX + gapped(normalClip.width, normalRow.width)
+  readonly property real afterSplitter: afterNormal + gapped(holdSplitter.width, 2)
+  readonly property real holdX: expanded ? afterSplitter
+                                         : afterSplitter + foldButton.width + spacing
+  readonly property real controlX: expanded ? afterSplitter + gapped(heldRow.width)
+                                            : afterSplitter
+  readonly property real attentionX: expanded || heldRow.width === 0
     ? controlX + foldButton.width + spacing
     : holdX + heldRow.width + spacing
-  readonly property int rightX: attentionX + gapped(attentionRow.width)
+  readonly property real rightX: attentionX + gapped(attentionRow.width)
 
-  implicitWidth: rightX + rightSplitter.width
+  implicitWidth: Math.round(rightX) + rightSplitter.width
   implicitHeight: metrics.itemHeight
   width: implicitWidth
   height: implicitHeight
@@ -93,7 +98,7 @@ Item {
 
     Row {
       id: normalRow
-      x: normalClip.width - width
+      x: Math.round(normalClip.width - width)
       height: parent.height
       spacing: root.spacing
 
@@ -117,54 +122,64 @@ Item {
     }
   }
 
-  // The held icons, behind a splitter that shows while the tray is open
+  // The splitter before the held icons, which folds away with the tray
   // and beckons while an icon is dragged.
-  Row {
-    id: heldRow
-    x: root.holdX
+  Item {
+    id: holdSplitter
+    x: Math.round(root.afterNormal)
+    visible: width > 0
+    width: root.expanded ? 2 : 0
     height: parent.height
-    spacing: root.spacing
+    clip: true
 
-    Item {
-      id: holdSplitter
-      visible: root.expanded
-      width: 2
-      height: parent.height
-
-      Rectangle {
-        id: holdLine
-        anchors.centerIn: parent
-        width: 2
-        height: Math.round(holdSplitter.height * 0.3)
-        color: "white"
-        opacity: 0.1
-      }
-
-      SequentialAnimation {
-        running: root.metrics.trayDragged !== "" && holdSplitter.visible
-        loops: Animation.Infinite
-        onRunningChanged: {
-          if (!running) {
-            holdLine.height = Math.round(holdSplitter.height * 0.3)
-            holdLine.opacity = 0.1
-          }
-        }
-        ParallelAnimation {
-          NumberAnimation {
-            target: holdLine; property: "height"
-            to: Math.round(holdSplitter.height * 0.5); duration: 500
-          }
-          NumberAnimation { target: holdLine; property: "opacity"; to: 0.3; duration: 500 }
-        }
-        ParallelAnimation {
-          NumberAnimation {
-            target: holdLine; property: "height"
-            to: Math.round(holdSplitter.height * 0.3); duration: 500
-          }
-          NumberAnimation { target: holdLine; property: "opacity"; to: 0.1; duration: 500 }
-        }
+    Behavior on width {
+      NumberAnimation {
+        duration: root.metrics.fashionTrayFoldDuration
+        easing.type: Easing.OutCubic
       }
     }
+
+    Rectangle {
+      id: holdLine
+      anchors.centerIn: parent
+      width: 2
+      height: Math.round(holdSplitter.height * 0.3)
+      color: "white"
+      opacity: 0.1
+    }
+
+    SequentialAnimation {
+      running: root.metrics.trayDragged !== "" && holdSplitter.visible
+      loops: Animation.Infinite
+      onRunningChanged: {
+        if (!running) {
+          holdLine.height = Math.round(holdSplitter.height * 0.3)
+          holdLine.opacity = 0.1
+        }
+      }
+      ParallelAnimation {
+        NumberAnimation {
+          target: holdLine; property: "height"
+          to: Math.round(holdSplitter.height * 0.5); duration: 500
+        }
+        NumberAnimation { target: holdLine; property: "opacity"; to: 0.3; duration: 500 }
+      }
+      ParallelAnimation {
+        NumberAnimation {
+          target: holdLine; property: "height"
+          to: Math.round(holdSplitter.height * 0.3); duration: 500
+        }
+        NumberAnimation { target: holdLine; property: "opacity"; to: 0.1; duration: 500 }
+      }
+    }
+  }
+
+  // The held icons.
+  Row {
+    id: heldRow
+    x: Math.round(root.holdX)
+    height: parent.height
+    spacing: root.spacing
 
     Repeater {
       model: TrayHandler // qmllint disable unqualified
@@ -188,7 +203,7 @@ Item {
   // dark arrow while folded.
   Item {
     id: foldButton
-    x: root.controlX
+    x: Math.round(root.controlX)
     width: root.cell
     height: root.cell
     anchors.verticalCenter: parent.verticalCenter
@@ -241,7 +256,7 @@ Item {
 
   Row {
     id: attentionRow
-    x: root.attentionX
+    x: Math.round(root.attentionX)
     height: parent.height
 
     Repeater {
@@ -261,7 +276,7 @@ Item {
 
   Rectangle {
     id: rightSplitter
-    x: root.rightX
+    x: Math.round(root.rightX)
     width: 2
     height: Math.round(parent.height * 0.8)
     anchors.verticalCenter: parent.verticalCenter
@@ -295,9 +310,9 @@ Item {
     if (p.y < 0 || p.y >= height)
       return ""
     if (expanded) {
-      if (p.x >= leftSplitter.width && p.x < heldRow.x)
+      if (p.x >= leftSplitter.width && p.x < holdSplitter.x)
         return "normal"
-      if (p.x >= heldRow.x && p.x < foldButton.x)
+      if (p.x >= holdSplitter.x && p.x < foldButton.x)
         return "held"
     } else if (p.x >= foldButton.x + foldButton.width && p.x < attentionX) {
       return "held"
