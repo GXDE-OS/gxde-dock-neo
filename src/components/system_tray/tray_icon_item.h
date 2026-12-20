@@ -23,8 +23,9 @@
 #include <QString>
 #include <QImage>
 #include <QDBusInterface>
+#include <QVariantList>
 
-#include "lib/3rdparty/libdbusmenu/src/dbusmenuimporter.h"
+#include "src/components/system_tray/tray_menu.h"
 
 namespace panel {
 namespace frontend {
@@ -52,7 +53,10 @@ class TrayIconItem : public QObject {
   }
 
   void Activate(int x, int y);
-  void ContextMenu(int x, int y);
+  // Fetches the item's menu for the dock to draw and returns true, or,
+  // when the item has none, asks the app to show its own.
+  bool ContextMenu(int x, int y);
+  void MenuEvent(int id, const QString& event);
   void SecondaryActivate(int x, int y);
   void Scroll(int delta);
 
@@ -60,6 +64,7 @@ class TrayIconItem : public QObject {
   void IconChanged();
   void TooltipChanged();
   void StatusChanged();
+  void MenuFetched(const QVariantList& items);
 
  private:
   QString real_service_;
@@ -72,7 +77,7 @@ class TrayIconItem : public QObject {
   QString status_ = QStringLiteral("Active");
 
   QDBusInterface* dbus_ = nullptr;
-  DBusMenuImporter* menu_importer_ = nullptr;
+  TrayMenu* menu_ = nullptr;
 
  private slots:
   void UpdateIcon();

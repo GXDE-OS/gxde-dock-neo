@@ -73,16 +73,186 @@ Window {
 
   // Right click on the empty panel.
   MouseArea {
+    id: panelArea
     anchors.fill: parent
     acceptedButtons: Qt.RightButton
-    onClicked: dockMenu.popup()
+    onClicked: (mouse) => dockMenu.openAt(panelArea, mouse.x, mouse.y)
+
+    DockMenu {
+      id: dockMenu
+      onOpened: dockMetrics.menuOpen = true
+      onClosed: dockMetrics.menuOpen = false
+
+      DockMenu {
+        title: qsTr("Mode")
+        ChoiceMenuItem {
+          text: qsTr("Fashion Mode")
+          selected: dockMetrics.fashion
+          onTriggered: DockSettings.fashionMode = true // qmllint disable unqualified
+        }
+        ChoiceMenuItem {
+          text: qsTr("Efficient Mode")
+          selected: !dockMetrics.fashion
+          onTriggered: DockSettings.fashionMode = false // qmllint disable unqualified
+        }
+      }
+
+      DockMenu {
+        title: qsTr("Size")
+        // The three sizes of the original dock.
+        ChoiceMenuItem {
+          text: qsTr("Large")
+          selected: dockMetrics.iconSize === 48
+          onTriggered: DockSettings.iconSize = 48 // qmllint disable unqualified
+        }
+        ChoiceMenuItem {
+          text: qsTr("Medium")
+          selected: dockMetrics.iconSize === 36
+          onTriggered: DockSettings.iconSize = 36 // qmllint disable unqualified
+        }
+        ChoiceMenuItem {
+          text: qsTr("Small")
+          selected: dockMetrics.iconSize === 30
+          onTriggered: DockSettings.iconSize = 30 // qmllint disable unqualified
+        }
+      }
+    }
   }
 
   Component {
     id: appDelegate
     AppItem {
+      id: app
       metrics: dockMetrics
       taskModel: TaskModel // qmllint disable unqualified
+      onDragStarted: (pos) => root.startDrag(app, pos)
+      onDragMoved: (pos) => root.moveDrag(app, pos)
+      onDragEnded: (pos) => root.endDrag(app, pos)
+    }
+  }
+
+  // The app items of the current mode.
+  readonly property Repeater apps: dockMetrics.fashion ? fashionApps : efficientApps
+
+  // The row of the app item under the global x, or -1.
+  function appRowAt(globalX) {
+    for (let row = 0; row < apps.count; ++row) {
+      const item = apps.itemAt(row)
+      if (!item)
+        continue
+      const left = item.mapToGlobal(0, 0).x
+      if (globalX >= left && globalX < left + item.width)
+        return row
+    }
+    return -1
+  }
+
+  // How many docked apps lie left of the global x: where a new one goes.
+  function dockedRowAt(globalX) {
+    let row = 0
+    for (let i = 0; i < apps.count; ++i) {
+      const item = apps.itemAt(i)
+      if (!item || !item.docked)
+        continue
+      if (item.mapToGlobal(item.width / 2, 0).x < globalX)
+        ++row
+    }
+    return row
+  }
+
+  function startDrag(app, pos) {
+    dockMetrics.draggedKey = app.key
+    dragIcon.start(root, app.iconName, app.iconItem.size, pos)
+  }
+
+  function moveDrag(app, pos) {
+    dragIcon.moveTo(pos)
+    dragIcon.removable = app.docked
+        && pos.y < root.y - dockMetrics.dragRemoveDistance * root.height
+    // Over the dock the app trades places with the one under the pointer.
+    if (pos.y < root.y || pos.y >= root.y + root.height)
+      return
+    const row = appRowAt(pos.x)
+    if (row >= 0 && row !== app.index
+        && TaskModel.canMove(app.index, row)) // qmllint disable unqualified
+      TaskModel.move(app.index, row) // qmllint disable unqualified
+  }
+
+  function endDrag(app, pos) {
+    if (dragIcon.removable) {
+      // Undocking rebuilds the row, which would stall the first frames of
+      // the animation: undock once it is over.
+      dragIcon.undockKey = app.key
+      dragIcon.vanish()
+      return
+    }
+    TaskModel.saveOrder() // qmllint disable unqualified
+    dragIcon.returnTo(app.iconItem.mapToGlobal(0, 0))
+  }
+
+  DragIcon {
+    id: dragIcon
+
+    property string undockKey
+
+    metrics: dockMetrics
+    onFinished: {
+      if (undockKey !== "") {
+        TaskModel.setDocked(TaskModel.rowOf(undockKey), false) // qmllint disable unqualified
+        undockKey = ""
+      }
+      dockMetrics.draggedKey = ""
+    }
+  }
+
+  // Apps dragged in from the launcher or a file manager are docked where
+  // they are dropped.
+  DropArea {
+    anchors.fill: parent
+
+    function desktopIdOf(drag) {
+      const candidates = []
+      if (drag.formats.indexOf("RequestDock") >= 0)
+        candidates.push(drag.getDataAsString("RequestDock"))
+      if (drag.hasText)
+        candidates.push(drag.text)
+      for (const url of drag.urls)
+        candidates.push(url.toString())
+      for (const candidate of candidates) {
+        const id = TaskModel.desktopIdOf(candidate) // qmllint disable unqualified
+        if (id !== "")
+          return id
+      }
+      return ""
+    }
+
+    // A tray icon of the efficient mode dragged.
+    readonly property string trayFormat: "application/x-gxde-dock-tray"
+    function isTray(drag) {
+      return !dockMetrics.fashion && drag.formats.indexOf(trayFormat) >= 0
+    }
+
+    onEntered: (drag) => {
+      drag.accepted = isTray(drag)
+          || (drag.source === null && desktopIdOf(drag) !== "")
+    }
+    onPositionChanged: (drag) => {
+      if (isTray(drag))
+        efficientTray.dragMoved(mapToGlobal(drag.x, drag.y))
+    }
+    onExited: efficientTray.dragOver = false
+    onDropped: (drop) => {
+      if (isTray(drop)) {
+        efficientTray.dropped(mapToGlobal(drop.x, drop.y))
+        drop.acceptProposedAction()
+        return
+      }
+      const id = desktopIdOf(drop)
+      if (id === "")
+        return
+      const pos = mapToGlobal(drop.x, drop.y)
+      TaskModel.dockAt(id, root.dockedRowAt(pos.x)) // qmllint disable unqualified
+      drop.acceptProposedAction()
     }
   }
 
@@ -95,6 +265,7 @@ Window {
 
     LauncherItem { metrics: dockMetrics }
     Repeater {
+      id: efficientApps
       model: dockMetrics.fashion ? null : TaskModel // qmllint disable unqualified
       delegate: appDelegate
     }
@@ -105,7 +276,11 @@ Window {
     anchors.right: parent.right
     height: parent.height
 
-    TrayArea { metrics: dockMetrics }
+    TrayArea {
+      id: efficientTray
+      metrics: dockMetrics
+    }
+    StatusArea { metrics: dockMetrics }
     DateTimeItem { metrics: dockMetrics }
     ShowDesktopItem {
       metrics: dockMetrics
@@ -122,48 +297,11 @@ Window {
 
     LauncherItem { metrics: dockMetrics }
     Repeater {
+      id: fashionApps
       model: dockMetrics.fashion ? TaskModel : null // qmllint disable unqualified
       delegate: appDelegate
     }
-    TrayArea { metrics: dockMetrics }
+    FashionTray { metrics: dockMetrics }
     DateTimeItem { metrics: dockMetrics }
-  }
-
-  Gx.Menu {
-    id: dockMenu
-
-    Gx.Menu {
-      title: qsTr("Mode")
-      ChoiceMenuItem {
-        text: qsTr("Fashion Mode")
-        selected: dockMetrics.fashion
-        onTriggered: DockSettings.fashionMode = true // qmllint disable unqualified
-      }
-      ChoiceMenuItem {
-        text: qsTr("Efficient Mode")
-        selected: !dockMetrics.fashion
-        onTriggered: DockSettings.fashionMode = false // qmllint disable unqualified
-      }
-    }
-
-    Gx.Menu {
-      title: qsTr("Size")
-      // The three sizes of the original dock.
-      ChoiceMenuItem {
-        text: qsTr("Large")
-        selected: dockMetrics.iconSize === 48
-        onTriggered: DockSettings.iconSize = 48 // qmllint disable unqualified
-      }
-      ChoiceMenuItem {
-        text: qsTr("Medium")
-        selected: dockMetrics.iconSize === 36
-        onTriggered: DockSettings.iconSize = 36 // qmllint disable unqualified
-      }
-      ChoiceMenuItem {
-        text: qsTr("Small")
-        selected: dockMetrics.iconSize === 30
-        onTriggered: DockSettings.iconSize = 30 // qmllint disable unqualified
-      }
-    }
   }
 }

@@ -22,10 +22,24 @@
         <file>interfaces/dock/DockItemArea.qml</file>
         <file>interfaces/dock/DockTip.qml</file>
         <file>interfaces/dock/ChoiceMenuItem.qml</file>
+        <file>interfaces/dock/DockMenu.qml</file>
+        <file>interfaces/dock/DockMenuItem.qml</file>
+        <file>interfaces/dock/DockMenuSeparator.qml</file>
+        <file>interfaces/dock/TrayMenu.qml</file>
         <file>interfaces/dock/RunningIndicator.qml</file>
         <file>interfaces/dock/LauncherItem.qml</file>
         <file>interfaces/dock/AppItem.qml</file>
         <file>interfaces/dock/TrayArea.qml</file>
+        <file>interfaces/dock/PluginCell.qml</file>
+        <file>interfaces/dock/StatusArea.qml</file>
+        <file>interfaces/dock/BluetoothGlyph.qml</file>
+        <file>interfaces/dock/DockPopup.qml</file>
+        <file>interfaces/dock/WindowPreview.qml</file>
+        <file>interfaces/dock/PreviewCloseButton.qml</file>
+        <file>interfaces/dock/DragIcon.qml</file>
+        <file>interfaces/dock/TrayIcon.qml</file>
+        <file>interfaces/dock/ContainerItem.qml</file>
+        <file>interfaces/dock/FashionTray.qml</file>
         <file>interfaces/dock/DateTimeItem.qml</file>
         <file>interfaces/dock/ShowDesktopItem.qml</file>
         <file>interfaces/app_indicator/AppIndicator.qml</file>

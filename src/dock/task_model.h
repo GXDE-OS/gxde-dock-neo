@@ -11,6 +11,7 @@
 #include "src/dock/window_tracker/window_tracker.h"
 
 typedef struct _GAppInfoMonitor GAppInfoMonitor;
+typedef struct _GList GList;
 
 namespace dock {
 
@@ -27,6 +28,8 @@ class DockSettings;
 class TaskModel : public QAbstractListModel {
   Q_OBJECT
   Q_PROPERTY(int count READ Count NOTIFY CountChanged)
+  /// Whether window previews can show the windows' contents.
+  Q_PROPERTY(bool canPreview READ CanPreview NOTIFY CanPreviewChanged)
 
  public:
   enum Role {
@@ -39,6 +42,9 @@ class TaskModel : public QAbstractListModel {
     ActiveRole,
     AttentionRole,
     LaunchingRole,
+    /// The entry's windows, oldest first: maps of id, title, active and
+    /// attention.
+    WindowsRole,
   };
   Q_ENUM(Role)
 
@@ -51,6 +57,7 @@ class TaskModel : public QAbstractListModel {
   QHash<int, QByteArray> roleNames() const override;
 
   int Count() const { return static_cast<int>(entries_.size()); }
+  bool CanPreview() const { return tracker_->CanCapture(); }
 
   /// Left click: start the app, raise it, or minimize it when it is active.
   Q_INVOKABLE void activate(int row);
@@ -58,9 +65,31 @@ class TaskModel : public QAbstractListModel {
   Q_INVOKABLE void launch(int row);
   Q_INVOKABLE void closeAll(int row);
   Q_INVOKABLE void setDocked(int row, bool docked);
+  /// The row of the entry with the key, or -1.
+  Q_INVOKABLE int rowOf(const QString& key) const { return RowOfKey(key); }
+
+  Q_INVOKABLE void activateWindow(qulonglong id);
+  Q_INVOKABLE void closeWindow(qulonglong id);
+
+  /// Whether a dragged entry may be moved from one row to the other:
+  /// docked and running-only entries each keep to their own group.
+  Q_INVOKABLE bool canMove(int from, int to) const;
+  /// Moves an entry while it is dragged. Call saveOrder when the drag ends.
+  Q_INVOKABLE void move(int from, int to);
+  /// Stores the order of the docked entries.
+  Q_INVOKABLE void saveOrder();
+
+  /// The desktop id of a dragged .desktop file (a path or a file URL), or
+  /// an empty string if it is none.
+  Q_INVOKABLE QString desktopIdOf(const QString& path_or_url) const;
+  /// Docks the app at the given row among the docked apps.
+  Q_INVOKABLE void dockAt(const QString& desktop_id, int row);
+  /// Opens the files with the entry's app.
+  Q_INVOKABLE void openUrls(int row, const QStringList& urls);
 
  signals:
   void CountChanged();
+  void CanPreviewChanged();
 
  private:
   struct Entry {
@@ -88,7 +117,7 @@ class TaskModel : public QAbstractListModel {
   int RowOfWindow(WindowId id) const;
   void EmitRowChanged(int row);
   void RemoveRowIfIdle(int row);
-  void StartApp(int row);
+  void StartApp(int row, GList* uris = nullptr);
 
   void OnWindowUpdated(const WindowInfo& info);
   void OnWindowRemoved(WindowId id);

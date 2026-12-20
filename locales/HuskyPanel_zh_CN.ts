@@ -93,27 +93,27 @@
 <context>
     <name>AppItem</name>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="83"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="199"/>
         <source>Open new window</source>
         <translation>打开新窗口</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="83"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="199"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="88"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="204"/>
         <source>Undock</source>
         <translation>移除驻留</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="88"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="204"/>
         <source>Dock</source>
         <translation>驻留</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="92"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="208"/>
         <source>Close All</source>
         <translation>关闭所有</translation>
     </message>
@@ -248,6 +248,14 @@
     </message>
 </context>
 <context>
+    <name>ContainerItem</name>
+    <message>
+        <location filename="../res/interfaces/dock/ContainerItem.qml" line="63"/>
+        <source>Click to display hidden icon</source>
+        <translation>点击显示隐藏图标</translation>
+    </message>
+</context>
+<context>
     <name>DeviceWidget</name>
     <message>
         <location filename="../lib/3rdparty/pavucontrol-qt/src/devicewidget.ui" line="14"/>
@@ -358,37 +366,37 @@
 <context>
     <name>Dock</name>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="136"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="87"/>
         <source>Mode</source>
         <translation>模式</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="138"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="89"/>
         <source>Fashion Mode</source>
         <translation>时尚模式</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="143"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="94"/>
         <source>Efficient Mode</source>
         <translation>高效模式</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="150"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="101"/>
         <source>Size</source>
         <translation>大小</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="153"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="104"/>
         <source>Large</source>
         <translation>大</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="158"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="109"/>
         <source>Medium</source>
         <translation>中</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="163"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="114"/>
         <source>Small</source>
         <translation>小</translation>
     </message>
@@ -1052,6 +1060,55 @@
     <message>
         <location filename="../lib/3rdparty/pavucontrol-qt/src/sourcewidget.cc" line="80"/>
         <source>pa_context_set_source_port_by_index() failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>StatusArea</name>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="68"/>
+        <source>Volume %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="69"/>
+        <source>No output device</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="77"/>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="85"/>
+        <source>Not connected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="86"/>
+        <source>Wired connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="94"/>
+        <source>Charging</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="95"/>
+        <source>On battery</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="104"/>
+        <source>Bluetooth on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="105"/>
+        <source>Bluetooth off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="113"/>
+        <source>Notification Center</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

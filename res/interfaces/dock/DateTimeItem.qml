@@ -15,7 +15,10 @@ Item {
   // The small dock is too short for two lines.
   readonly property bool singleLine: metrics.iconSize <= 30
 
-  implicitWidth: metrics.fashion ? metrics.itemWidth : textBlock.implicitWidth + 20
+  // Whole pixels: a fractional width would shift every item after it off
+  // the pixel grid and blur the 1px lines of the symbolic icons.
+  implicitWidth: metrics.fashion ? metrics.itemWidth
+                                 : Math.ceil(textBlock.implicitWidth) + 20
   implicitHeight: metrics.itemHeight
 
   Timer {
@@ -43,7 +46,8 @@ Item {
     anchors.centerIn: parent
     horizontalAlignment: Text.AlignHCenter
     color: root.metrics.text
-    font.pointSize: Qt.application.font.pointSize + (root.singleLine ? 0 : 1)
+    // The original enlarges the system font by up to two points.
+    font.pointSize: Qt.application.font.pointSize + 2
     text: root.singleLine ? root.dateText + " " + root.timeText
                           : root.timeText + "\n" + root.dateText
     lineHeight: 0.95

@@ -18,6 +18,8 @@ class DockActions : public QObject {
   Q_INVOKABLE void toggleLauncher();
   /// Minimizes every window, or brings them back.
   Q_INVOKABLE void toggleDesktop();
+  /// Opens the notification center.
+  Q_INVOKABLE void showNotifications();
 };
 
 }  // namespace dock

@@ -5,8 +5,10 @@
 
 #include <memory>
 
+#include <QImage>
 #include <QList>
 #include <QObject>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 
@@ -46,10 +48,22 @@ class WindowTracker : public QObject {
   virtual void Minimize(WindowId id) = 0;
   virtual void Close(WindowId id) = 0;
 
+  /// Whether RequestCapture can deliver window contents at all.
+  virtual bool CanCapture() const { return false; }
+  /**
+   * @brief Asks for a picture of the window's contents.
+   *
+   * @details The answer arrives later through Captured, scaled to fit in
+   *          max_size; a window that cannot be captured gets a null image.
+   */
+  virtual void RequestCapture(WindowId id, const QSize& max_size);
+
  signals:
   /// Emitted for a new window and for every change of a known one.
   void WindowUpdated(const dock::WindowInfo& info);
   void WindowRemoved(dock::WindowId id);
+  void Captured(dock::WindowId id, const QImage& image);
+  void CanCaptureChanged();
 };
 
 /// Picks the tracker for the running session.

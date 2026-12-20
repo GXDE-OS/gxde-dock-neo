@@ -38,4 +38,11 @@ void DockActions::toggleDesktop() {
   QProcess::startDetached(QLatin1String(kDesktopToggle), {});
 }
 
+void DockActions::showNotifications() {
+  CallSessionMethod(QStringLiteral("com.deepin.dde.ControlCenter"),
+    QStringLiteral("/com/deepin/dde/ControlCenter"),
+    QStringLiteral("com.deepin.dde.ControlCenter"),
+    QStringLiteral("ShowNotify"));
+}
+
 }  // namespace dock

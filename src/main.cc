@@ -18,11 +18,14 @@
 #include <gio/gio.h>
 
 #include <QApplication>
+#include <QFont>
 #include <QIcon>
 #include <QQmlApplicationEngine>
+#include <QtQml/qqml.h>
 #include <QQmlContext>
 #include <QLocale>
 #include <QQuickStyle>
+#include <QTemporaryDir>
 #include <QTranslator>
 
 #include "absl/log/globals.h"
@@ -30,12 +33,18 @@
 #include "absl/log/log.h"
 #include "absl/strings/str_cat.h"
 
+#include "src/components/battery_indicator/battery_indicator.h"
+#include "src/components/bluetooth/bluetooth_handler.h"
+#include "src/components/network_control/network_control_handler.h"
 #include "src/components/system_tray/system_tray_handler.h"
 #include "src/components/system_tray/tray_icon_image_handler.h"
+#include "src/dock/plugin_paths.h"
+#include "src/components/volume_control/volume_control_handler.h"
 #include "src/dock/dock_actions.h"
 #include "src/dock/dock_settings.h"
 #include "src/dock/dock_window.h"
 #include "src/dock/task_model.h"
+#include "src/dock/window_thumbnail.h"
 #include "src/dock/window_tracker/window_tracker.h"
 #include "src/info_server/current_window/current_window_provider_factory.h"
 #include "src/info_server/tray_handler/tray_def.h"
@@ -66,12 +75,7 @@ QString ReadGSettingsString(const char* schema_id, const char* key) {
 }
 
 
-void LoadWaylandIconTheme() {
-  if (!QGuiApplication::platformName().contains(
-      QStringLiteral("wayland"), Qt::CaseInsensitive)) {
-    return;
-  }
-
+void LoadIconTheme() {
   QString icon_theme = ReadGSettingsString(
     "com.deepin.dde.appearance", "icon-theme");
   if (icon_theme.isEmpty()) {
@@ -79,13 +83,43 @@ void LoadWaylandIconTheme() {
       "org.gnome.desktop.interface", "icon-theme");
   }
   if (icon_theme.isEmpty()) {
-    LOG(WARNING) << absl::StrCat("No Wayland icon theme found in GSettings.");
+    LOG(WARNING) << absl::StrCat("No icon theme found in GSettings.");
     return;
   }
 
   QIcon::setThemeName(icon_theme);
-  LOG(INFO) << absl::StrCat("Loaded Wayland icon theme from GSettings: ",
+  LOG(INFO) << absl::StrCat("Loaded icon theme from GSettings: ",
     icon_theme.toStdString(), ".");
+}
+
+
+/**
+ * @brief Uses the GXDE interface font.
+ */
+void LoadDesktopFont(QApplication& app) {
+  const QString family = ReadGSettingsString(
+    "com.deepin.dde.appearance", "font-standard");
+  if (family.isEmpty()) {
+    return;
+  }
+  QFont font = app.font();
+  font.setFamily(family);
+
+  GSettingsSchemaSource* source = g_settings_schema_source_get_default();
+  GSettingsSchema* schema = source == nullptr ? nullptr
+    : g_settings_schema_source_lookup(source, "com.deepin.dde.appearance", true);
+  if (schema != nullptr) {
+    if (g_settings_schema_has_key(schema, "font-size")) {
+      GSettings* settings = g_settings_new_full(schema, nullptr, nullptr);
+      const double size = g_settings_get_double(settings, "font-size");
+      if (size > 0) {
+        font.setPointSizeF(size);
+      }
+      g_object_unref(settings);
+    }
+    g_settings_schema_unref(schema);
+  }
+  app.setFont(font);
 }
 
 
@@ -108,16 +142,31 @@ int main(int argc, char *argv[]) {
     LOG(INFO) << "GXDE-Wlcom detected, enforcing the Wayland QPA backend.";
   }
 
-  // A desktop-wide platform theme must not restyle the dock; GXTK7 gives
-  // the menus the GXDE look.
-  qputenv("QT_QPA_PLATFORMTHEME", "");
+  // The dock draws itself. Without a theme named here Qt picks one from
+  // XDG_CURRENT_DESKTOP, which on GXDE is deepin's, and that one loads DTK.
+  // Apps the dock starts get the desktop's own value back below.
+  const QByteArray desktop_theme = qgetenv("QT_QPA_PLATFORMTHEME");
+  const bool had_desktop_theme = qEnvironmentVariableIsSet("QT_QPA_PLATFORMTHEME");
+  qputenv("QT_QPA_PLATFORMTHEME", "generic");
+  // Qt places Wayland toplevels at the screen's corner whatever we ask.
+  // The dock knows where the compositor put it, and popups (tips, previews)
+  // are positioned from that, so let it say so.
+  qputenv("QT_WAYLAND_DISABLE_FIXED_POSITIONS", "1");
   QQuickStyle::setStyle(QStringLiteral("Gxde"));
+  // No DTK plugin finds its way in: the dock draws everything itself.
+  const std::unique_ptr<QTemporaryDir> plugins = dock::UsePluginsWithoutDtk();
   panel::backend::InitSystemTrayTypes();
 
   QApplication app(argc, argv);
+  if (had_desktop_theme) {
+    qputenv("QT_QPA_PLATFORMTHEME", desktop_theme);
+  } else {
+    qunsetenv("QT_QPA_PLATFORMTHEME");
+  }
   app.setApplicationName(QStringLiteral("gxde-dock"));
   app.setQuitOnLastWindowClosed(false);
-  LoadWaylandIconTheme();
+  LoadIconTheme();
+  LoadDesktopFont(app);
 
   QTranslator translator;
   if (translator.load(QLocale::system(), QStringLiteral("HuskyPanel"),
@@ -128,6 +177,8 @@ int main(int argc, char *argv[]) {
   auto* settings = new dock::DockSettings(&app);
   auto* tracker = dock::CreateWindowTracker(&app).release();
   auto* tasks = new dock::TaskModel(settings, tracker, &app);
+  dock::WindowThumbnail::SetTracker(tracker);
+  qmlRegisterType<dock::WindowThumbnail>("GxdeDock", 1, 0, "WindowThumbnail");
   auto* tray = new panel::frontend::SystemTrayHandler(&app);
 
   QQmlApplicationEngine engine;
@@ -139,6 +190,14 @@ int main(int argc, char *argv[]) {
   context->setContextProperty("DockSettings", settings);
   context->setContextProperty("TaskModel", tasks);
   context->setContextProperty("TrayHandler", tray);
+  context->setContextProperty("VolumeHandler",
+    new panel::frontend::VolumeControlHandler(&app));
+  context->setContextProperty("BatteryHandler",
+    new panel::frontend::BatteryIndicator(&app));
+  context->setContextProperty("NetworkHandler",
+    new panel::frontend::NetworkControlHandler(&app));
+  context->setContextProperty("BluetoothHandler",
+    new panel::frontend::BluetoothHandler(&app));
   context->setContextProperty("DockActions", new dock::DockActions(&app));
   context->setContextProperty("DockWindow", new dock::DockWindow(&app));
 

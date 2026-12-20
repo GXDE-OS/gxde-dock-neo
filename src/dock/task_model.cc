@@ -11,6 +11,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QTimer>
+#include <QUrl>
+#include <QVariantMap>
 
 #include "absl/log/log.h"
 #include "src/dock/dock_settings.h"
@@ -95,6 +97,8 @@ TaskModel::TaskModel(DockSettings* settings, WindowTracker* tracker,
     &TaskModel::OnWindowUpdated);
   connect(tracker_, &WindowTracker::WindowRemoved, this,
     &TaskModel::OnWindowRemoved);
+  connect(tracker_, &WindowTracker::CanCaptureChanged, this,
+    &TaskModel::CanPreviewChanged);
 }
 
 TaskModel::~TaskModel() {
@@ -117,6 +121,7 @@ QHash<int, QByteArray> TaskModel::roleNames() const {
     {ActiveRole, "active"},
     {AttentionRole, "attention"},
     {LaunchingRole, "launching"},
+    {WindowsRole, "windows"},
   };
 }
 
@@ -151,6 +156,19 @@ QVariant TaskModel::data(const QModelIndex& index, int role) const {
         [this](WindowId id) { return windows_.value(id).demands_attention; });
     case LaunchingRole:
       return entry.launching;
+    case WindowsRole: {
+      QVariantList list;
+      for (WindowId id : entry.windows) {
+        const WindowInfo info = windows_.value(id);
+        list.append(QVariantMap{
+          {QStringLiteral("id"), QVariant::fromValue<qulonglong>(id)},
+          {QStringLiteral("title"), info.title},
+          {QStringLiteral("active"), info.active},
+          {QStringLiteral("attention"), info.demands_attention},
+        });
+      }
+      return list;
+    }
     default:
       return {};
   }
@@ -291,6 +309,19 @@ void TaskModel::SyncDocked() {
     }
   }
 
+  // Most changes, such as our own saveOrder, leave the rows as they are:
+  // then keep the delegates instead of rebuilding them all.
+  const bool same_rows = next.size() == entries_.size() &&
+    std::equal(next.begin(), next.end(), entries_.begin(),
+      [](const Entry& a, const Entry& b) { return a.key == b.key; });
+  if (same_rows) {
+    entries_ = next;
+    if (!entries_.isEmpty()) {
+      emit dataChanged(index(0), index(Count() - 1), {DockedRole});
+    }
+    return;
+  }
+
   beginResetModel();
   entries_ = next;
   endResetModel();
@@ -383,7 +414,7 @@ void TaskModel::OnWindowRemoved(WindowId id) {
   RemoveRowIfIdle(row);
 }
 
-void TaskModel::StartApp(int row) {
+void TaskModel::StartApp(int row, GList* uris) {
   const QString desktop_id = entries_[row].desktop_id;
   if (desktop_id.isEmpty()) {
     return;
@@ -396,7 +427,7 @@ void TaskModel::StartApp(int row) {
   }
   GAppLaunchContext* context = g_app_launch_context_new();
   GError* error = nullptr;
-  if (!g_app_info_launch(G_APP_INFO(app), nullptr, context, &error)) {
+  if (!g_app_info_launch_uris(G_APP_INFO(app), uris, context, &error)) {
     LOG(WARNING) << "Failed to launch " << desktop_id.toStdString() << ": "
                  << (error != nullptr ? error->message : "unknown error");
     g_clear_error(&error);
@@ -467,6 +498,115 @@ void TaskModel::setDocked(int row, bool docked) {
     apps.removeAll(id);
   }
   settings_->SetDockedApps(apps);
+}
+
+void TaskModel::activateWindow(qulonglong id) {
+  if (windows_.contains(id)) {
+    tracker_->Activate(id);
+  }
+}
+
+void TaskModel::closeWindow(qulonglong id) {
+  if (windows_.contains(id)) {
+    tracker_->Close(id);
+  }
+}
+
+bool TaskModel::canMove(int from, int to) const {
+  return from >= 0 && from < Count() && to >= 0 && to < Count() &&
+         entries_[from].docked == entries_[to].docked;
+}
+
+void TaskModel::move(int from, int to) {
+  if (from == to || !canMove(from, to)) {
+    return;
+  }
+  // beginMoveRows wants the row the entry goes before, as counted before
+  // the move.
+  beginMoveRows({}, from, from, {}, to > from ? to + 1 : to);
+  entries_.move(from, to);
+  endMoveRows();
+}
+
+void TaskModel::saveOrder() {
+  QStringList apps;
+  for (const Entry& entry : entries_) {
+    if (entry.docked) {
+      apps.append(entry.desktop_id);
+    }
+  }
+  // Docked apps that are not installed keep their place in the setting.
+  for (const QString& id : settings_->DockedApps()) {
+    if (!apps.contains(id)) {
+      apps.append(id);
+    }
+  }
+  if (apps != settings_->DockedApps()) {
+    settings_->SetDockedApps(apps);
+  }
+}
+
+QString TaskModel::desktopIdOf(const QString& path_or_url) const {
+  QString path = path_or_url.trimmed();
+  if (path.startsWith(QLatin1String("file:"))) {
+    path = QUrl(path).toLocalFile();
+  }
+  if (!path.endsWith(QLatin1String(kDesktopSuffix))) {
+    return {};
+  }
+  // Only apps installed in an applications directory have an id that the
+  // docked-apps setting can name.
+  GDesktopAppInfo* app =
+    g_desktop_app_info_new_from_filename(path.toUtf8().constData());
+  if (app == nullptr) {
+    return {};
+  }
+  const char* id = g_app_info_get_id(G_APP_INFO(app));
+  QString result = id != nullptr ? QString::fromUtf8(id) : QString();
+  if (result.isEmpty()) {
+    result = QFileInfo(path).fileName();
+    GDesktopAppInfo* installed =
+      g_desktop_app_info_new(result.toUtf8().constData());
+    if (installed == nullptr) {
+      result.clear();
+    } else {
+      g_object_unref(installed);
+    }
+  }
+  g_object_unref(app);
+  return result;
+}
+
+void TaskModel::dockAt(const QString& desktop_id, int row) {
+  if (desktop_id.isEmpty()) {
+    return;
+  }
+  QStringList docked;
+  for (const Entry& entry : entries_) {
+    if (entry.docked) {
+      docked.append(entry.desktop_id);
+    }
+  }
+  docked.removeAll(desktop_id);
+  docked.insert(qBound(0, row, static_cast<int>(docked.size())), desktop_id);
+  for (const QString& id : settings_->DockedApps()) {
+    if (!docked.contains(id)) {
+      docked.append(id);
+    }
+  }
+  settings_->SetDockedApps(docked);
+}
+
+void TaskModel::openUrls(int row, const QStringList& urls) {
+  if (row < 0 || row >= Count() || urls.isEmpty()) {
+    return;
+  }
+  GList* uris = nullptr;
+  for (const QString& url : urls) {
+    uris = g_list_append(uris, g_strdup(url.toUtf8().constData()));
+  }
+  StartApp(row, uris);
+  g_list_free_full(uris, g_free);
 }
 
 }  // namespace dock

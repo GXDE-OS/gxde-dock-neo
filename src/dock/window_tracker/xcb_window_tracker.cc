@@ -10,6 +10,10 @@
 
 #include <QCoreApplication>
 #include <QGuiApplication>
+#include <QImage>
+#include <QTimer>
+
+#include <xcb/composite.h>
 
 #include "absl/log/log.h"
 
@@ -350,6 +354,72 @@ void XcbWindowTracker::Close(WindowId id) {
   }
   SendRootMessage(static_cast<xcb_window_t>(id), atoms_->net_close_window,
     XCB_CURRENT_TIME, kSourcePager);
+}
+
+namespace {
+
+/// Turns a ZPixmap image of the given depth into a QImage it owns.
+QImage ImageFromZPixmap(const xcb_get_image_reply_t* reply, int width,
+    int height) {
+  const uint8_t depth = reply->depth;
+  if (depth != 24 && depth != 32) {
+    return {};
+  }
+  const int length = xcb_get_image_data_length(reply);
+  if (length < width * height * 4) {
+    return {};
+  }
+  // 24 and 32 bit ZPixmaps are 32 bits a pixel with no row padding.
+  const QImage view(xcb_get_image_data(reply), width, height, width * 4,
+    depth == 32 ? QImage::Format_ARGB32_Premultiplied : QImage::Format_RGB32);
+  return view.copy();
+}
+
+}  // namespace
+
+void XcbWindowTracker::RequestCapture(WindowId id, const QSize& max_size) {
+  QImage image;
+  const auto window = static_cast<xcb_window_t>(id);
+  if (conn_ != nullptr && windows_.contains(window)) {
+    xcb_get_geometry_reply_t* geometry = xcb_get_geometry_reply(conn_,
+      xcb_get_geometry(conn_, window), nullptr);
+    if (geometry != nullptr && geometry->width > 0 && geometry->height > 0) {
+      const int width = geometry->width;
+      const int height = geometry->height;
+
+      // A compositing manager keeps the whole window in an offscreen
+      // pixmap, even where other windows cover it. Without one, read the
+      // window itself: covered parts then come out as whatever is on top.
+      xcb_drawable_t drawable = window;
+      xcb_pixmap_t pixmap = xcb_generate_id(conn_);
+      xcb_generic_error_t* error = xcb_request_check(conn_,
+        xcb_composite_name_window_pixmap_checked(conn_, window, pixmap));
+      if (error == nullptr) {
+        drawable = pixmap;
+      } else {
+        free(error);
+        pixmap = XCB_PIXMAP_NONE;
+      }
+
+      xcb_get_image_reply_t* reply = xcb_get_image_reply(conn_,
+        xcb_get_image(conn_, XCB_IMAGE_FORMAT_Z_PIXMAP, drawable, 0, 0,
+          width, height, ~0u), nullptr);
+      if (reply != nullptr) {
+        image = ImageFromZPixmap(reply, width, height);
+        free(reply);
+      }
+      if (pixmap != XCB_PIXMAP_NONE) {
+        xcb_free_pixmap(conn_, pixmap);
+      }
+    }
+    free(geometry);
+  }
+
+  if (!image.isNull() && max_size.isValid()) {
+    image = image.scaled(max_size, Qt::KeepAspectRatio,
+      Qt::SmoothTransformation);
+  }
+  QTimer::singleShot(0, this, [this, id, image]() { emit Captured(id, image); });
 }
 
 }  // namespace dock

@@ -112,6 +112,14 @@ void DockWindow::PlaceOnWayland() {
   layer->setAnchors(LayerShellQt::Window::AnchorBottom);
   layer->setExclusiveZone(size_.height());
   layer->setDesiredSize(size_);
+
+  // The compositor places the surface, but Qt still believes it is at the
+  // top left of the screen and puts popups (tips, menus, previews) relative
+  // to that, so they land on the dock instead of above it. Tell Qt where
+  // the surface really is; the layer shell ignores the position itself.
+  const QRect screen = screen_->geometry();
+  window_->setPosition(screen.x() + (screen.width() - size_.width()) / 2,
+    screen.y() + screen.height() - size_.height());
 }
 
 void DockWindow::PlaceOnX11() {

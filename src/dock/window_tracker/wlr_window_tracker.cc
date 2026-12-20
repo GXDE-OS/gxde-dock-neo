@@ -3,8 +3,10 @@
 #include "src/dock/window_tracker/wlr_window_tracker.h"
 
 #include <QGuiApplication>
+#include <QPointer>
 
 #include "absl/log/log.h"
+#include "src/dock/window_tracker/ext_window_capture.h"
 
 namespace dock {
 
@@ -81,8 +83,12 @@ void WlrToplevelManager::zwlr_foreign_toplevel_manager_v1_toplevel(
 }
 
 WlrWindowTracker::WlrWindowTracker(QObject* parent)
-    : WindowTracker(parent), manager_(new WlrToplevelManager()) {
+    : WindowTracker(parent),
+      manager_(new WlrToplevelManager()),
+      capture_(new ExtWindowCapture(this)) {
   manager_->setParent(this);
+  connect(capture_, &ExtWindowCapture::AvailableChanged, this,
+    &WindowTracker::CanCaptureChanged);
   connect(manager_, &WlrToplevelManager::ToplevelCreated, this,
     &WlrWindowTracker::OnToplevelCreated);
   connect(manager_, &WlrToplevelManager::activeChanged, this, [this]() {
@@ -153,6 +159,34 @@ void WlrWindowTracker::Close(WindowId id) {
   if (WlrToplevel* toplevel = toplevels_.value(id)) {
     toplevel->close();
   }
+}
+
+bool WlrWindowTracker::CanCapture() const {
+  return capture_->Available();
+}
+
+void WlrWindowTracker::RequestCapture(WindowId id, const QSize& max_size) {
+  const auto it = windows_.constFind(id);
+  if (it == windows_.constEnd()) {
+    WindowTracker::RequestCapture(id, max_size);
+    return;
+  }
+  const QString app_id = it->app_ids.value(0);
+  // Rank among windows that look the same, in order of creation, which
+  // is the order of our ids.
+  int rank = 0;
+  for (const WindowInfo& other : windows_) {
+    if (other.id < id && other.app_ids.value(0) == app_id &&
+        other.title == it->title) {
+      ++rank;
+    }
+  }
+  capture_->Capture(app_id, it->title, rank, max_size,
+    [self = QPointer<WlrWindowTracker>(this), id](const QImage& image) {
+      if (self) {
+        emit self->Captured(id, image);
+      }
+    });
 }
 
 }  // namespace dock

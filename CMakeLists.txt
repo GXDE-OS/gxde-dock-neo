@@ -50,7 +50,7 @@ pkg_check_modules(WaylandClient
   IMPORTED_TARGET
 )
 
-pkg_check_modules(XCB REQUIRED xcb IMPORTED_TARGET)
+pkg_check_modules(XCB REQUIRED xcb xcb-composite IMPORTED_TARGET)
 
 pkg_check_modules(PULSE REQUIRED libpulse IMPORTED_TARGET)
 
@@ -210,6 +210,10 @@ set(FRONTEND_SOURCES
   src/components/wlan_indicator/wlan_indicator.cc
   src/components/system_tray/tray_icon_item.h
   src/components/system_tray/tray_icon_item.cc
+  src/components/system_tray/tray_menu.h
+  src/components/system_tray/tray_menu.cc
+  src/dock/plugin_paths.h
+  src/dock/plugin_paths.cc
   src/components/system_tray/system_tray_handler.h
   src/components/system_tray/system_tray_handler.cc
   src/components/system_tray/tray_icon_image_handler.h
@@ -240,6 +244,10 @@ set(DOCK_SOURCES
   src/dock/window_tracker/xcb_window_tracker.cc
   src/dock/window_tracker/wlr_window_tracker.h
   src/dock/window_tracker/wlr_window_tracker.cc
+  src/dock/window_tracker/ext_window_capture.h
+  src/dock/window_tracker/ext_window_capture.cc
+  src/dock/window_thumbnail.h
+  src/dock/window_thumbnail.cc
 )
 
 set(CONFIG_LOADER_SOURCES
@@ -351,6 +359,9 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
   qt6_generate_wayland_protocol_client_sources(GxdeDock
     FILES
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/wlr-foreign-toplevel-management-unstable-v1.xml
+      ${CMAKE_CURRENT_SOURCE_DIR}/protocols/ext-foreign-toplevel-list-v1.xml
+      ${CMAKE_CURRENT_SOURCE_DIR}/protocols/ext-image-capture-source-v1.xml
+      ${CMAKE_CURRENT_SOURCE_DIR}/protocols/ext-image-copy-capture-v1.xml
   )
 
   if(USE_VENDORED_LIBS OR DEBIAN_PRESET)

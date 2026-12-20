@@ -10,16 +10,33 @@ MouseArea {
   required property DockMetrics metrics
   property string tipText
   property bool tipEnabled: true
+  // Set by an item that dragged with the press, so its release is no click.
+  property bool suppressClick: false
 
   signal leftClicked()
   signal middleClicked()
   signal rightClicked()
+  // The pointer rested on the item long enough for a popup. Items with
+  // something else than a tip to show (window previews) take it from here.
+  signal hoverHeld()
+
+  readonly property bool popupAllowed: containsMouse && !metrics.menuOpen
+                                       && !metrics.dragging
+
+  function hideTip() {
+    tipTimer.stop()
+    tip.hidePopup()
+  }
 
   hoverEnabled: true
   acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
 
   onClicked: (mouse) => {
-    tip.close()
+    hideTip()
+    if (suppressClick) {
+      suppressClick = false
+      return
+    }
     if (mouse.button === Qt.LeftButton)
       root.leftClicked()
     else if (mouse.button === Qt.MiddleButton)
@@ -28,29 +45,37 @@ MouseArea {
       root.rightClicked()
   }
 
-  onContainsMouseChanged: {
-    if (containsMouse && tipEnabled && tipText !== "")
+  onPopupAllowedChanged: {
+    if (popupAllowed) {
+      // Another item's popup was just open: follow the pointer at once.
+      const switching = metrics.openPopup !== null
+          || Date.now() - metrics.popupClosedAt < metrics.previewHideDelay
+      tipTimer.interval = switching ? metrics.tipSwitchDelay : metrics.tipDelay
       tipTimer.restart()
-    else {
-      tipTimer.stop()
-      tip.close()
+    } else {
+      hideTip()
     }
   }
 
   onPressed: {
-    tipTimer.stop()
-    tip.close()
+    hideTip()
+    // A drag released away from the item leaves no click to clear it.
+    suppressClick = false
   }
 
   Timer {
     id: tipTimer
-    interval: root.metrics.tipDelay
-    onTriggered: tip.open()
+    onTriggered: {
+      root.hoverHeld()
+      if (root.tipEnabled && root.tipText !== "")
+        tip.showPopup()
+    }
   }
 
   DockTip {
     id: tip
     metrics: root.metrics
+    target: root
     text: root.tipText
   }
 }

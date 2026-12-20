@@ -16,8 +16,18 @@ QtObject {
   readonly property int appIconSize: Math.round(Math.min(itemWidth, itemHeight)
                                                 * (fashion ? 0.8 : 0.7))
   readonly property int launcherIconSize: Math.round(Math.min(itemWidth, itemHeight)
-                                                     * (fashion ? 0.8 : 0.6))
-  readonly property int pluginIconSize: 20
+                                                     * (fashion ? 0.8 : 0.7))
+  // Tray and system items of the efficient mode.
+  readonly property int trayCellSize: 26
+  readonly property int trayIconSize: 16
+  // The container of the efficient mode's hidden tray icons: its arrow
+  // item, and the cells of the icons in its popup.
+  readonly property int containerWidth: 24
+  readonly property int containerCellSize: 30
+  // Fashion mode's tray: icons on plates of 0.6 of an item, this far apart.
+  readonly property int fashionTrayCell: Math.round(Math.min(itemWidth, itemHeight) * 0.6)
+  readonly property int fashionTraySpacing: 10
+  readonly property int fashionTrayFoldDuration: 300
   readonly property int showDesktopWidth: 10
 
   // Fashion mode leaves this much of the screen free on both sides.
@@ -41,5 +51,36 @@ QtObject {
   // Hover tips and popups.
   readonly property color popupColor: Qt.rgba(36 / 255, 36 / 255, 36 / 255, 220 / 255)
   readonly property color popupBorder: Qt.rgba(1, 1, 1, 0.05)
-  readonly property int tipDelay: 200
+  // Hovering an item this long opens its tip or window preview. Moving on
+  // to the next item while one is open switches at once.
+  readonly property int tipDelay: 500
+  readonly property int tipSwitchDelay: 50
+  // A preview stays this long after the pointer left it, to reach it.
+  readonly property int previewHideDelay: 300
+
+  // Window previews: one card a window.
+  readonly property int previewCardWidth: 200
+  readonly property int previewCardHeight: 130
+  // A card without a picture of the window, a title only.
+  readonly property int previewRowHeight: 30
+  readonly property int previewCardInset: 8
+
+  // Dragging an app: how far the pointer moves before the drag starts, and
+  // how far above the dock, in dock heights, a drop takes the app off it.
+  readonly property int dragThreshold: 20
+  readonly property real dragRemoveDistance: 3
+  readonly property int dragAnimationDuration: 300
+
+  // True while one of the dock's menus is open: no tips meanwhile.
+  property bool menuOpen: false
+  // The key of the app being dragged, empty when none is.
+  property string draggedKey: ""
+  // The service of the tray icon being dragged, empty when none is.
+  property string trayDragged: ""
+  // No tips or previews while an app or a tray icon is dragged.
+  readonly property bool dragging: draggedKey !== "" || trayDragged !== ""
+  // The tip or preview on screen. Only one is open at a time.
+  property var openPopup: null
+  // When the last tip or preview closed, for switching between items.
+  property real popupClosedAt: 0
 }

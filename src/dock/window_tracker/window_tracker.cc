@@ -3,6 +3,7 @@
 #include "src/dock/window_tracker/window_tracker.h"
 
 #include <QGuiApplication>
+#include <QTimer>
 
 #include "absl/log/log.h"
 #include "src/dock/window_tracker/wlr_window_tracker.h"
@@ -23,6 +24,11 @@ class NullWindowTracker : public WindowTracker {
 };
 
 }  // namespace
+
+void WindowTracker::RequestCapture(WindowId id, const QSize&) {
+  // Answered later, like a real capture, so callers need one code path.
+  QTimer::singleShot(0, this, [this, id]() { emit Captured(id, {}); });
+}
 
 std::unique_ptr<WindowTracker> CreateWindowTracker(QObject* parent) {
   const QString platform = QGuiApplication::platformName();

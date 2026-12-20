@@ -18,7 +18,6 @@
 
 #include <QFile>
 #include <QCursor>
-#include <QMenu>
 #include <QtEndian>
 #include <QDBusReply>
 #include <QDBusMessage>
@@ -36,39 +35,6 @@
 
 namespace panel {
 namespace frontend {
-namespace {
-
-QImage OverrideDarkIcons(const QImage& input) {
-  if (input.isNull()) return input;
-
-  QImage img = input.convertToFormat(QImage::Format_ARGB32);
-  int64_t total_brightness = 0;
-  int pixel_count = 0;
-  for (int y = 0; y < img.height(); ++y) {
-    const QRgb* line = reinterpret_cast<const QRgb*>(img.constScanLine(y));
-    for (int x = 0; x < img.width(); ++x) {
-      if (qAlpha(line[x]) > 30) {
-        total_brightness += qGray(line[x]);
-        pixel_count++;
-      }
-    }
-  }
-  if (pixel_count == 0) return input;
-
-  int avg_brightness = total_brightness / pixel_count;
-  if (avg_brightness < 90) {
-    for (int y = 0; y < img.height(); ++y) {
-      QRgb* line = reinterpret_cast<QRgb*>(img.scanLine(y));
-      for (int x = 0; x < img.width(); ++x) {
-        int alpha = qAlpha(line[x]);
-        if (alpha > 0) line[x] = qRgba(255, 255, 255, alpha);
-      }
-    }
-  }
-  return img;
-}
-
-}  // namespace
 
 TrayIconItem::TrayIconItem(const QString& service, QObject* parent)
     : QObject(parent) {
@@ -103,16 +69,12 @@ TrayIconItem::TrayIconItem(const QString& service, QObject* parent)
     QStringLiteral("org.kde.StatusNotifierItem"),
     QStringLiteral("NewStatus"), this, SLOT(UpdateStatus(QString)));
 
-  // Set up DBusMenu importer if the item exposes a Menu path.
+  // The item's menu, which the dock draws.
   QVariant menu_path_raw = dbus_->property("Menu");
   QString menu_path = menu_path_raw.value<QDBusObjectPath>().path();
   if (!menu_path.isEmpty() && menu_path != QLatin1String("/")) {
-    menu_importer_ = new DBusMenuImporter(real_service_, menu_path, this);
-    // Disable the default aboutToShow auto-fetch; we'll populate on demand.
-    if (menu_importer_->menu()) {
-      disconnect(menu_importer_->menu(), SIGNAL(aboutToShow()),
-        menu_importer_, SLOT(slotMenuAboutToShow()));
-    }
+    menu_ = new TrayMenu(real_service_, menu_path, this);
+    connect(menu_, &TrayMenu::Fetched, this, &TrayIconItem::MenuFetched);
   }
 
   title_  = dbus_->property("Title").toString();
@@ -135,13 +97,20 @@ void TrayIconItem::Activate(int, int) {
     QCursor::pos().x(), QCursor::pos().y());
 }
 
-void TrayIconItem::ContextMenu(int, int) {
-  if (menu_importer_ && menu_importer_->menu()) {
-    menu_importer_->menu()->popup(QCursor::pos());
-  } else if (dbus_) {
+bool TrayIconItem::ContextMenu(int, int) {
+  if (menu_) {
+    menu_->Fetch();
+    return true;
+  }
+  if (dbus_) {
     dbus_->call(QStringLiteral("ContextMenu"),
       QCursor::pos().x(), QCursor::pos().y());
   }
+  return false;
+}
+
+void TrayIconItem::MenuEvent(int id, const QString& event) {
+  if (menu_) menu_->SendEvent(id, event);
 }
 
 void TrayIconItem::SecondaryActivate(int, int) {
@@ -197,10 +166,10 @@ void TrayIconItem::UpdateIcon() {
             if (a > 0) line[x] = qRgba(255, 255, 255, a);
           }
         }
-        icon_image_ = img;
-      } else {
-        icon_image_ = OverrideDarkIcons(img);
       }
+      // Coloured icons are shown as the app made them, like the original
+      // dock does.
+      icon_image_ = img;
       emit IconChanged();
       return;
     }
@@ -267,7 +236,7 @@ void TrayIconItem::UpdateIcon() {
     if (best_image.width() != kTargetSize || best_image.height() != kTargetSize)
       best_image = best_image.scaled(kTargetSize, kTargetSize,
         Qt::KeepAspectRatio, Qt::SmoothTransformation);
-    icon_image_ = OverrideDarkIcons(best_image);
+    icon_image_ = best_image;
     emit IconChanged();
   }
 }
