@@ -7,18 +7,22 @@ DockPopup {
   id: root
 
   property string text
+  // A font of its own, such as a monospace one for columns of figures.
+  property string fontFamily: ""
 
   inputTransparent: true
 
   Item {
     // Long window titles are cut at the bubble's maximum width. Measured
-    // apart from the label, whose own width lags when it elides.
-    implicitWidth: Math.min(Math.ceil(measure.advanceWidth)
+    // apart from the label, whose own width lags when it elides, and line
+    // by line, for tips of several lines.
+    implicitWidth: Math.min(Math.ceil(measure.implicitWidth)
                             + label.leftPadding + label.rightPadding, 480)
     implicitHeight: label.implicitHeight
 
-    TextMetrics {
+    Text {
       id: measure
+      visible: false
       font: label.font
       text: root.text
     }
@@ -31,6 +35,7 @@ DockPopup {
       rightPadding: 3
       text: root.text
       color: root.metrics.text
+      font.family: root.fontFamily !== "" ? root.fontFamily : Qt.application.font.family
       elide: Text.ElideRight
     }
   }

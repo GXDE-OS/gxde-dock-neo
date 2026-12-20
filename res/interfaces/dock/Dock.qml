@@ -40,7 +40,10 @@ Window {
 
   onWindowWidthChanged: placeTimer.restart()
   onPanelHeightChanged: placeTimer.restart()
-  onPanelWidthChanged: updatePanel()
+  // Width and place change together, and either handler may run before
+  // the other value follows: update once both have.
+  onPanelWidthChanged: Qt.callLater(updatePanel)
+  onPanelXChanged: Qt.callLater(updatePanel)
   Component.onCompleted: {
     DockWindow.attach(root) // qmllint disable unqualified
     placeTimer.restart()
@@ -56,6 +59,37 @@ Window {
       DockWindow.place(root.windowWidth, root.panelHeight) // qmllint disable unqualified
       root.updatePanel()
     }
+  }
+
+  // The plugins the menu turns on and off, in the original's order: by
+  // name, backwards. Some show only when what they start is installed, as
+  // the original lists only the plugins installed.
+  readonly property var switchablePlugins: [
+    { name: "trash", title: qsTr("Trash"), shown: dockMetrics.fashion },
+    { name: "system-monitor", title: qsTr("System Monitor"),
+      shown: DockActions.hasProgram("deepin-system-monitor-plugin-popup") }, // qmllint disable unqualified
+    { name: "sys_monitor", title: qsTr("Monitor"), shown: true },
+    { name: "shutdown", title: qsTr("Power"), shown: true },
+    { name: "permission-monitor", title: qsTr("Permission Monitor"), shown: true },
+    { name: "onboard", title: qsTr("Virtual Keyboard"),
+      shown: DockActions.hasProgram("onboard") }, // qmllint disable unqualified
+    { name: "notify", title: qsTr("Notify"), shown: true },
+    { name: "grand-search", title: qsTr("Grand Search"),
+      shown: DockActions.hasProgram("dde-grand-search") }, // qmllint disable unqualified
+    { name: "datetime", title: qsTr("Datetime"), shown: true },
+  ]
+
+  // The figures and the device use are followed only while a plugin
+  // shows them.
+  Binding {
+    target: SystemStats // qmllint disable unqualified
+    property: "active"
+    value: dockMetrics.pluginOn("sys_monitor") || dockMetrics.pluginOn("system-monitor")
+  }
+  Binding {
+    target: DeviceUsage // qmllint disable unqualified
+    property: "active"
+    value: dockMetrics.pluginOn("permission-monitor")
   }
 
   // Input, and the blur behind, only where the panel is.
@@ -128,6 +162,19 @@ Window {
           text: qsTr("Small")
           selected: dockMetrics.iconSize === 30
           onTriggered: DockSettings.iconSize = 30 // qmllint disable unqualified
+        }
+      }
+
+      DockMenu {
+        title: qsTr("Plugins")
+        Repeater {
+          model: root.switchablePlugins.filter((plugin) => plugin.shown)
+          ChoiceMenuItem {
+            required property var modelData
+            text: modelData.title
+            selected: dockMetrics.pluginOn(modelData.name)
+            onTriggered: dockMetrics.setPluginOn(modelData.name, !selected)
+          }
         }
       }
     }
@@ -295,7 +342,11 @@ Window {
       metrics: dockMetrics
     }
     StatusArea { metrics: dockMetrics }
-    DateTimeItem { metrics: dockMetrics }
+    PluginArea { metrics: dockMetrics }
+    DateTimeItem {
+      visible: dockMetrics.pluginOn("datetime")
+      metrics: dockMetrics
+    }
     ShowDesktopItem {
       metrics: dockMetrics
       height: parent.height
@@ -316,6 +367,14 @@ Window {
       delegate: appDelegate
     }
     FashionTray { metrics: dockMetrics }
-    DateTimeItem { metrics: dockMetrics }
+    DateTimeItem {
+      visible: dockMetrics.pluginOn("datetime")
+      metrics: dockMetrics
+    }
+    PluginArea { metrics: dockMetrics }
+    TrashItem {
+      visible: dockMetrics.pluginOn("trash")
+      metrics: dockMetrics
+    }
   }
 }

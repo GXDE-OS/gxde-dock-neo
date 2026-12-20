@@ -25,3 +25,14 @@ TrayArea 1.0 TrayArea.qml
 TrayIcon 1.0 TrayIcon.qml
 TrayMenu 1.0 TrayMenu.qml
 WindowPreview 1.0 WindowPreview.qml
+PanelSlider 1.0 PanelSlider.qml
+PanelSwitch 1.0 PanelSwitch.qml
+PluginPanel 1.0 PluginPanel.qml
+SoundPanel 1.0 SoundPanel.qml
+NetworkPanel 1.0 NetworkPanel.qml
+BluetoothPanel 1.0 BluetoothPanel.qml
+FashionNotifyItem 1.0 FashionNotifyItem.qml
+TrashItem 1.0 TrashItem.qml
+PluginItem 1.0 PluginItem.qml
+PluginArea 1.0 PluginArea.qml
+SysMonitorItem 1.0 SysMonitorItem.qml

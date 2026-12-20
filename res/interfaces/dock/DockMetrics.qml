@@ -9,6 +9,34 @@ QtObject {
   required property int iconSize
   required property real opacity
 
+  // The original's plugins: the setting each keeps its switch in, and
+  // whether it is on when the setting is not there. Others are on unless
+  // turned off with "enable".
+  readonly property var pluginSwitches: ({
+    "trash": { key: "enable", on: false },
+    "system-monitor": { key: "enable", on: false },
+    "sys_monitor": { key: "disabled", on: true },
+    "shutdown": { key: "enable", on: false },
+    "permission-monitor": { key: "disabled", on: true },
+    "onboard": { key: "enable", on: false },
+    "grand-search": { key: "disabled", on: true },
+  })
+
+  // Whether a plugin is on, as the original dock keeps it.
+  function pluginOn(name) {
+    const settings = PluginSettings.settings[name] // qmllint disable unqualified
+    const sw = pluginSwitches[name] || { key: "enable", on: true }
+    const value = settings ? settings[sw.key] : undefined
+    if (value === undefined)
+      return sw.on
+    return sw.key === "disabled" ? value !== true : value === true
+  }
+
+  function setPluginOn(name, on) {
+    const sw = pluginSwitches[name] || { key: "enable", on: true }
+    PluginSettings.setValue(name, sw.key, sw.key === "disabled" ? !on : on) // qmllint disable unqualified
+  }
+
   // Item cells. Efficient: a wide 1.2x-tall cell; fashion: a taller,
   // nearly square cell.
   readonly property int itemHeight: Math.round(iconSize * (fashion ? 1.5 : 1.2))

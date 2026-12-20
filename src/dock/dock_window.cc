@@ -104,6 +104,12 @@ void DockWindow::place(int width, int height) {
   }
 }
 
+void DockWindow::setWindowRect(QWindow* window, const QRect& rect) {
+  if (window == nullptr) return;
+  const QRegion mask(rect);
+  if (window->mask() != mask) window->setMask(mask);
+}
+
 void DockWindow::setPanelRect(const QRect& rect) {
   if (window_ == nullptr) {
     return;

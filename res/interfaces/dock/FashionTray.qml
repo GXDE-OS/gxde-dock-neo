@@ -119,6 +119,16 @@ Item {
           onDragEnded: (pos) => root.endDrag(icon, pos)
         }
       }
+
+      // The dock's own system items, after the apps' icons.
+      StatusArea {
+        metrics: root.metrics
+        plates: true
+        group: "normal"
+        onCellDragStarted: (cell, pos) => root.startPluginDrag(cell, pos)
+        onCellDragMoved: (cell, pos) => root.movePluginDrag(cell, pos)
+        onCellDragEnded: (cell, pos) => dragIcon.drop()
+      }
     }
   }
 
@@ -196,6 +206,15 @@ Item {
         onDragMoved: (pos) => root.moveDrag(heldIcon, pos)
         onDragEnded: (pos) => root.endDrag(heldIcon, pos)
       }
+    }
+
+    StatusArea {
+      metrics: root.metrics
+      plates: true
+      group: "held"
+      onCellDragStarted: (cell, pos) => root.startPluginDrag(cell, pos)
+      onCellDragMoved: (cell, pos) => root.movePluginDrag(cell, pos)
+      onCellDragEnded: (cell, pos) => dragIcon.drop()
     }
   }
 
@@ -341,6 +360,24 @@ Item {
       if (group !== "")
         TrayHandler.setHeld(service, group === "held") // qmllint disable unqualified
     }
+  }
+
+  // A system item moves between the held and the other items only; it
+  // is held as the original dock holds it, in its plugin's settings.
+  function startPluginDrag(cell, pos) {
+    metrics.trayDragged = "plugin/" + cell.pluginName + "/" + cell.itemKey
+    dragIcon.startImage(Window.window, cell.dragSource, metrics.trayIconSize,
+                        root.cell, pos)
+  }
+
+  function movePluginDrag(cell, pos) {
+    dragIcon.moveTo(pos)
+    const group = groupAt(pos)
+    const key = "holded_" + cell.itemKey
+    // qmllint disable unqualified
+    if (group !== "" && (PluginSettings.value(cell.pluginName, key, false) === true) !== (group === "held"))
+      PluginSettings.setValue(cell.pluginName, key, group === "held")
+    // qmllint enable unqualified
   }
 
   function endDrag(icon, pos) {

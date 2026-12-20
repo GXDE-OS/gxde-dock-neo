@@ -9,6 +9,7 @@ MouseArea {
 
   required property DockMetrics metrics
   property string tipText
+  property string tipFontFamily: ""
   property bool tipEnabled: true
   // Set by an item that dragged with the press, so its release is no click.
   property bool suppressClick: false
@@ -77,5 +78,6 @@ MouseArea {
     metrics: root.metrics
     target: root
     text: root.tipText
+    fontFamily: root.tipFontFamily
   }
 }

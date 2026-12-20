@@ -308,6 +308,15 @@ void NetworkControl::ConnectWlanAdvanced(const QString& ap_path,
   pending_connect_ap_path_ = ap_path;
 }
 
+// NetworkManager refuses a scan while one runs or just ran, which is fine.
+void NetworkControl::RequestWlanScan() {
+  if (selected_wlan_device_path_.isEmpty()) return;
+  QDBusInterface wireless(DBUS_NETWORK_MANAGER_SERVICE,
+    selected_wlan_device_path_,
+    DBUS_NETWORK_MANAGER_WIRELESS_INTERFACE, bus_);
+  wireless.asyncCall(QStringLiteral("RequestScan"), QVariantMap());
+}
+
 void NetworkControl::DisconnectWlan(const QString& device_path) {
   if (device_path.isEmpty()) return;
   QDBusInterface dev(DBUS_NETWORK_MANAGER_SERVICE,

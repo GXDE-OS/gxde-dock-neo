@@ -25,6 +25,7 @@
 #include <QColor>
 #include <QImage>
 #include <QPainter>
+#include <QUrl>
 
 namespace panel {
 namespace utils {
@@ -34,11 +35,27 @@ XdgIconHandler::XdgIconHandler() : QQuickImageProvider(
   LOG(INFO) << absl::StrCat("XdgIconHandler constructer invoked!!");
 }
 
-QPixmap XdgIconHandler::requestPixmap(const QString& id, QSize* size,
+QPixmap XdgIconHandler::requestPixmap(const QString& encoded_id, QSize* size,
     const QSize& requested) {
-  // Desktop files may name an icon file instead of a theme icon.
-  QIcon icon = id.startsWith(QLatin1Char('/')) ? QIcon(id)
-    : QIcon::fromTheme(id);
+  // Image sources may arrive with characters such as '|' percent-encoded.
+  const QString id = QUrl::fromPercentEncoding(encoded_id.toUtf8());
+  // Desktop files may name an icon file instead of a theme icon. A list of
+  // names split by '|' gives the ones to try after the first, and a colour
+  // after '~', as in "camera-web-symbolic~f44336", paints the icon in it.
+  QString names = id;
+  QColor tint;
+  if (const int at = id.lastIndexOf(QLatin1Char('~')); at >= 0) {
+    tint = QColor(QLatin1Char('#') + id.mid(at + 1));
+    names = id.left(at);
+  }
+  QIcon icon;
+  QString name;
+  for (const QString& candidate : names.split(QLatin1Char('|'))) {
+    icon = candidate.startsWith(QLatin1Char('/')) ? QIcon(candidate)
+      : QIcon::fromTheme(candidate);
+    name = candidate;
+    if (!icon.isNull()) break;
+  }
   if (icon.isNull()) {
     icon = QIcon::fromTheme(QStringLiteral("application-x-desktop"));
   }
@@ -53,10 +70,20 @@ QPixmap XdgIconHandler::requestPixmap(const QString& id, QSize* size,
 
   QPixmap pixmap = icon.pixmap(size_read, size_read);
 
+  if (tint.isValid() && !pixmap.isNull()) {
+    QImage image = pixmap.toImage().convertToFormat(
+        QImage::Format_ARGB32_Premultiplied);
+    QPainter painter(&image);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    painter.fillRect(image.rect(), tint);
+    painter.end();
+    return QPixmap::fromImage(image);
+  }
+
   // Symbolic icons come in whatever grey the theme drew them; the dock is
   // always dark, so monochrome ones are shown white. Icons with colour in
   // them, such as deepin's green battery, are kept as they are.
-  if (id.endsWith(QLatin1String("-symbolic")) && !pixmap.isNull()) {
+  if (name.endsWith(QLatin1String("-symbolic")) && !pixmap.isNull()) {
     QImage image = pixmap.toImage().convertToFormat(QImage::Format_ARGB32);
     int opaque = 0;
     int coloured = 0;

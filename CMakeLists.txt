@@ -234,6 +234,14 @@ set(DOCK_SOURCES
   src/dock/dock_settings.cc
   src/dock/dock_actions.h
   src/dock/dock_actions.cc
+  src/dock/plugin_settings.h
+  src/dock/plugin_settings.cc
+  src/dock/trash_info.h
+  src/dock/trash_info.cc
+  src/dock/system_stats.h
+  src/dock/system_stats.cc
+  src/dock/device_usage.h
+  src/dock/device_usage.cc
   src/dock/dock_window.h
   src/dock/dock_window.cc
   src/dock/task_model.h

@@ -10,6 +10,8 @@
 class QQuickWindow;
 class QScreen;
 
+class QWindow;
+
 namespace dock {
 
 /**
@@ -39,6 +41,9 @@ class DockWindow : public QObject {
   Q_INVOKABLE void place(int width, int height);
   /// Limits the window to @p rect, in window coordinates: the panel.
   Q_INVOKABLE void setPanelRect(const QRect& rect);
+  /// Limits another of the dock's windows, such as a popup, to @p rect in
+  /// its own coordinates: input and drawing elsewhere go to what is below.
+  Q_INVOKABLE void setWindowRect(QWindow* window, const QRect& rect);
 
  signals:
   void ScreenGeometryChanged();

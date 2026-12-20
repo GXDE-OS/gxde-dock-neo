@@ -39,6 +39,10 @@
 #include "src/components/system_tray/system_tray_handler.h"
 #include "src/components/system_tray/tray_icon_image_handler.h"
 #include "src/dock/plugin_paths.h"
+#include "src/dock/plugin_settings.h"
+#include "src/dock/trash_info.h"
+#include "src/dock/system_stats.h"
+#include "src/dock/device_usage.h"
 #include "src/components/volume_control/volume_control_handler.h"
 #include "src/dock/dock_actions.h"
 #include "src/dock/dock_settings.h"
@@ -199,6 +203,11 @@ int main(int argc, char *argv[]) {
   context->setContextProperty("BluetoothHandler",
     new panel::frontend::BluetoothHandler(&app));
   context->setContextProperty("DockActions", new dock::DockActions(&app));
+  context->setContextProperty("PluginSettings",
+    new dock::PluginSettings(&app));
+  context->setContextProperty("TrashInfo", new dock::TrashInfo(&app));
+  context->setContextProperty("SystemStats", new dock::SystemStats(&app));
+  context->setContextProperty("DeviceUsage", new dock::DeviceUsage(&app));
   context->setContextProperty("DockWindow", new dock::DockWindow(&app));
 
   engine.load(QUrl(QStringLiteral("qrc:/ui/interfaces/dock/Dock.qml")));

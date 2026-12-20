@@ -275,6 +275,13 @@ class NetworkControl : public QObject {
   void DisconnectWlan(const QString& device_path);
 
   /**
+   * @brief Asks the selected Wi-Fi device to look for networks again.
+   *
+   * @return void.
+   */
+  void RequestWlanScan();
+
+  /**
    * @brief Calls @c Disconnect on the Ethernet device at @p device_path.
    *
    * @param device_path (const QString&) D-Bus object path of the device.

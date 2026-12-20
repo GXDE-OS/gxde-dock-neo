@@ -170,6 +170,10 @@ void BluetoothHandler::disconnectDevice(const QString& address) {
   bluetooth_info_->DisconnectDevice(address);
 }
 
+void BluetoothHandler::setDiscovering(bool discovering) {
+  bluetooth_info_->SetDiscovering(discovering);
+}
+
 
 /**
  * @brief Opens the system Bluetooth pairing settings dialog.

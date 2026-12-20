@@ -118,6 +118,14 @@ QVariantList BatteryInfo::GetBuiltinBatteries() {
     bool charging = (state == 1 || state == 5);
     entry["is_charging"] = charging;
 
+    // Raw values, for texts worded elsewhere: seconds to full while
+    // charging, else to empty; 0 when unknown.
+    entry["fully_charged"] = state == 4;
+    entry["seconds_remaining"] = charging
+      ? dev.property("TimeToFull").toLongLong()
+      : dev.property("TimeToEmpty").toLongLong();
+    entry["capacity"] = qRound(dev.property("Capacity").toDouble());
+
     if (state == 5) {
       entry["time_remaining"] = QStringLiteral("Full");
     } else if (charging) {

@@ -283,6 +283,12 @@ class NetworkControlHandler : public QObject {
    * @return void.
    */
   Q_INVOKABLE void disconnectWlan(const QString& device_path);
+  /**
+   * @brief Asks the selected Wi-Fi device to look for networks again.
+   *
+   * @return void.
+   */
+  Q_INVOKABLE void requestWlanScan();
 
   /**
    * @brief Disconnects the Ethernet device at @p device_path.

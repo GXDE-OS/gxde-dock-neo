@@ -10,7 +10,18 @@ Item {
   required property DockMetrics metrics
 
   property date now: new Date()
-  readonly property string timeText: Qt.formatTime(now, "hh:mm")
+  // The original's clock settings, shared with it.
+  // qmllint disable unqualified
+  readonly property bool use24Hour: {
+    const group = PluginSettings.settings.datetime
+    return !group || group["24HourFormat"] === undefined || group["24HourFormat"]
+  }
+  readonly property bool showSeconds: !metrics.fashion && PluginSettings.settings.datetime !== undefined
+                                      && PluginSettings.settings.datetime.ShowSeconds === true
+  // qmllint enable unqualified
+  readonly property string timeText: Qt.formatTime(now, (use24Hour ? "hh:mm" : "h:mm")
+                                                   + (showSeconds ? ":ss" : "")
+                                                   + (use24Hour ? "" : " AP"))
   readonly property string dateText: Qt.formatDate(now, "yyyy/MM/dd")
   // The small dock is too short for two lines.
   readonly property bool singleLine: metrics.iconSize <= 30
@@ -22,8 +33,9 @@ Item {
   implicitHeight: metrics.itemHeight
 
   Timer {
-    // Wake up on the next minute boundary, then every minute.
-    interval: (60 - root.now.getSeconds()) * 1000
+    // Each second, for the seconds and the tip; texts that did not change
+    // are not drawn again.
+    interval: 1000 - root.now.getMilliseconds()
     running: true
     repeat: true
     onTriggered: root.now = new Date()
@@ -48,6 +60,8 @@ Item {
     color: root.metrics.text
     // The original enlarges the system font by up to two points.
     font.pointSize: Qt.application.font.pointSize + 2
+    // Even digits, so the item keeps its width as the seconds tick.
+    font.features: { "tnum": 1 }
     text: root.singleLine ? root.dateText + " " + root.timeText
                           : root.timeText + "\n" + root.dateText
     lineHeight: 0.95
@@ -96,7 +110,11 @@ Item {
       spacing: 1
 
       Text {
-        text: Qt.formatTime(root.now, "hh")
+        text: {
+          const hours = root.now.getHours()
+          const shown = root.use24Hour ? hours : (hours + 11) % 12 + 1
+          return (shown < 10 ? "0" : "") + shown
+        }
         color: "#002422"
         font.pixelSize: dial.size / 2.5
         font.weight: Font.Medium
@@ -114,7 +132,35 @@ Item {
     id: area
     anchors.fill: parent
     metrics: root.metrics
-    tipText: Qt.formatDate(root.now, Qt.locale().dateFormat(Locale.LongFormat))
-    acceptedButtons: Qt.NoButton
+    tipText: Qt.locale().toString(root.now, Qt.locale().dateFormat(Locale.LongFormat))
+             + Qt.formatTime(root.now, root.use24Hour ? " hh:mm:ss" : " hh:mm:ss AP")
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    onLeftClicked: DockActions.showCalendar() // qmllint disable unqualified
+    onRightClicked: menu.openAt(area, area.mouseX, area.mouseY)
+  }
+
+  DockMenu {
+    id: menu
+    onOpened: root.metrics.menuOpen = true
+    onClosed: root.metrics.menuOpen = false
+
+    // qmllint disable unqualified
+    DockMenuItem {
+      text: root.use24Hour ? qsTr("12 Hour Time") : qsTr("24 Hour Time")
+      onTriggered: PluginSettings.setValue("datetime", "24HourFormat", !root.use24Hour)
+    }
+    DockMenuItem {
+      // Fashion mode has no seconds. Items count as hidden until the menu
+      // shows, so the height goes by the mode.
+      visible: !root.metrics.fashion
+      height: root.metrics.fashion ? 0 : implicitHeight
+      text: root.showSeconds ? qsTr("Hide Seconds") : qsTr("Show Seconds")
+      onTriggered: PluginSettings.setValue("datetime", "ShowSeconds", !root.showSeconds)
+    }
+    DockMenuItem {
+      text: qsTr("Time Settings")
+      onTriggered: DockActions.showControlCenterModule("datetime")
+    }
+    // qmllint enable unqualified
   }
 }

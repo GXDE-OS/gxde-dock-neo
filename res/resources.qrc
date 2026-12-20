@@ -26,6 +26,17 @@
         <file>interfaces/dock/DockMenuItem.qml</file>
         <file>interfaces/dock/DockMenuSeparator.qml</file>
         <file>interfaces/dock/TrayMenu.qml</file>
+        <file>interfaces/dock/PanelSlider.qml</file>
+        <file>interfaces/dock/PanelSwitch.qml</file>
+        <file>interfaces/dock/PluginPanel.qml</file>
+        <file>interfaces/dock/SoundPanel.qml</file>
+        <file>interfaces/dock/NetworkPanel.qml</file>
+        <file>interfaces/dock/BluetoothPanel.qml</file>
+        <file>interfaces/dock/FashionNotifyItem.qml</file>
+        <file>interfaces/dock/TrashItem.qml</file>
+        <file>interfaces/dock/PluginItem.qml</file>
+        <file>interfaces/dock/PluginArea.qml</file>
+        <file>interfaces/dock/SysMonitorItem.qml</file>
         <file>interfaces/dock/MenuLook.qml</file>
         <file>interfaces/dock/qmldir</file>
         <file>interfaces/dock/RunningIndicator.qml</file>

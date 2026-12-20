@@ -191,18 +191,7 @@ void BluetoothInfo::SelectAdapter(const QString& path) {
  */
 
 void BluetoothInfo::ConnectDevice(const QString& address) {
-  // Find the device path for this address.
-  QString device_path;
-  for (auto it = managed_objects_.begin();
-      it != managed_objects_.end(); ++it) {
-    auto dev_it = it->find(DBUS_BLUEZ_DEVICE_INTERFACE);
-    if (dev_it == it->end()) continue;
-    if (dev_it->value(QStringLiteral("Address")).toString() == address) {
-      device_path = it.key();
-      break;
-    }
-  }
-
+  const QString device_path = DevicePath(address);
   if (device_path.isEmpty()) {
     LOG(WARNING) << absl::StrFormat(
       "BluetoothInfo: ConnectDevice: no path for address \"%s\"",
@@ -214,6 +203,53 @@ void BluetoothInfo::ConnectDevice(const QString& address) {
   RebuildDevices();
   emit DevicesChanged();
 
+  const bool paired = managed_objects_.value(device_path)
+    .value(DBUS_BLUEZ_DEVICE_INTERFACE)
+    .value(QStringLiteral("Paired")).toBool();
+  if (paired) {
+    CallConnect(address, device_path);
+    return;
+  }
+
+  // Pairing may ask the user for a code: the session's BlueZ agent does.
+  QDBusInterface dev_iface(
+    DBUS_BLUEZ_SERVICE, device_path, DBUS_BLUEZ_DEVICE_INTERFACE, bus_);
+  QDBusPendingCall pending = dev_iface.asyncCall(QStringLiteral("Pair"));
+  auto* watcher = new QDBusPendingCallWatcher(pending, this);
+  connect(watcher, &QDBusPendingCallWatcher::finished,
+    this, [this, address, device_path, watcher]() {
+      watcher->deleteLater();
+      QDBusPendingReply<> reply = *watcher;
+      if (reply.isError()) {
+        LOG(WARNING) << absl::StrFormat(
+          "BluetoothInfo: Pair() failed for \"%s\": %s",
+          address.toStdString(), reply.error().message().toStdString());
+        device_state_overrides_[address] = DeviceState::kFailed;
+        RebuildDevices();
+        emit DevicesChanged();
+        return;
+      }
+      // Trusted, so the device may reconnect by itself later.
+      QDBusInterface props(DBUS_BLUEZ_SERVICE, device_path,
+        QStringLiteral("org.freedesktop.DBus.Properties"), bus_);
+      props.asyncCall(QStringLiteral("Set"),
+        QStringLiteral(DBUS_BLUEZ_DEVICE_INTERFACE), QStringLiteral("Trusted"),
+        QVariant::fromValue(QDBusVariant(true)));
+      CallConnect(address, device_path);
+    });
+}
+
+
+/**
+ * @brief Calls @c org.bluez.Device1.Connect and records the outcome.
+ *
+ * @param address (const QString&) The device's Bluetooth address.
+ * @param device_path (const QString&) The device's object path.
+ * @return void.
+ */
+
+void BluetoothInfo::CallConnect(const QString& address,
+    const QString& device_path) {
   QDBusInterface dev_iface(
     DBUS_BLUEZ_SERVICE, device_path, DBUS_BLUEZ_DEVICE_INTERFACE, bus_);
   QDBusPendingCall pending = dev_iface.asyncCall(QStringLiteral("Connect"));
@@ -239,6 +275,51 @@ void BluetoothInfo::ConnectDevice(const QString& address) {
 
 
 /**
+ * @brief Starts or stops device discovery on the selected adapter.
+ *
+ * @details Discovery this object started is stopped again before another
+ *          adapter's starts, and when asked to stop.
+ * @param discovering (bool) Whether to look for devices in range.
+ * @return void.
+ */
+
+void BluetoothInfo::SetDiscovering(bool discovering) {
+  const QString path = discovering ? selected_adapter_path_ : QString();
+  if (path == discovering_adapter_path_) return;
+  if (!discovering_adapter_path_.isEmpty()) {
+    QDBusInterface adapter(DBUS_BLUEZ_SERVICE, discovering_adapter_path_,
+      DBUS_BLUEZ_ADAPTER_INTERFACE, bus_);
+    adapter.asyncCall(QStringLiteral("StopDiscovery"));
+  }
+  discovering_adapter_path_ = path;
+  if (!path.isEmpty()) {
+    QDBusInterface adapter(
+      DBUS_BLUEZ_SERVICE, path, DBUS_BLUEZ_ADAPTER_INTERFACE, bus_);
+    adapter.asyncCall(QStringLiteral("StartDiscovery"));
+  }
+}
+
+
+/**
+ * @brief Finds the object path of a device by its address.
+ *
+ * @param address (const QString&) The device's Bluetooth address.
+ * @return (QString) The object path, or an empty string.
+ */
+
+QString BluetoothInfo::DevicePath(const QString& address) const {
+  for (auto it = managed_objects_.begin();
+      it != managed_objects_.end(); ++it) {
+    auto dev_it = it->find(DBUS_BLUEZ_DEVICE_INTERFACE);
+    if (dev_it == it->end()) continue;
+    if (dev_it->value(QStringLiteral("Address")).toString() == address)
+      return it.key();
+  }
+  return {};
+}
+
+
+/**
  * @brief Initiates an asynchronous Bluetooth disconnection from a device.
  *
  * @details Calls @c org.bluez.Device1.Disconnect asynchronously.
@@ -248,17 +329,7 @@ void BluetoothInfo::ConnectDevice(const QString& address) {
  */
 
 void BluetoothInfo::DisconnectDevice(const QString& address) {
-  QString device_path;
-  for (auto it = managed_objects_.begin();
-      it != managed_objects_.end(); ++it) {
-    auto dev_it = it->find(DBUS_BLUEZ_DEVICE_INTERFACE);
-    if (dev_it == it->end()) continue;
-    if (dev_it->value(QStringLiteral("Address")).toString() == address) {
-      device_path = it.key();
-      break;
-    }
-  }
-
+  const QString device_path = DevicePath(address);
   if (device_path.isEmpty()) return;
 
   device_state_overrides_.remove(address);
@@ -374,11 +445,15 @@ void BluetoothInfo::RebuildDevices() {
     bool connected = props.value(QStringLiteral("Connected")).toBool();
     bool paired = props.value(QStringLiteral("Paired")).toBool();
 
-    // Only show paired or connected devices.
-    if (!paired && !connected) continue;
-
     QString address = props.value(QStringLiteral("Address")).toString();
-    QString name = props.value(QStringLiteral("Name")).toString();
+    QString name = props.value(QStringLiteral("Alias")).toString();
+    if (name.isEmpty()) name = props.value(QStringLiteral("Name")).toString();
+
+    // Unpaired devices in range are shown only by their own names: BlueZ
+    // makes up an alias from the address for the others.
+    if (!paired && !connected
+        && props.value(QStringLiteral("Name")).toString().isEmpty())
+      continue;
     if (name.isEmpty()) name = address;
 
     QString bluez_icon = props.value(QStringLiteral("Icon")).toString();
@@ -398,6 +473,8 @@ void BluetoothInfo::RebuildDevices() {
     entry[QStringLiteral("address")] = address;
     entry[QStringLiteral("name")] = name;
     entry[QStringLiteral("icon")] = IconForDevice(bluez_icon);
+    entry[QStringLiteral("bluezIcon")] = bluez_icon;
+    entry[QStringLiteral("paired")] = paired;
     entry[QStringLiteral("state")] = StateString(state);
     devices_.append(entry);
   }

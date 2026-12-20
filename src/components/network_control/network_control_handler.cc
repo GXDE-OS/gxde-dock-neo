@@ -147,6 +147,10 @@ void NetworkControlHandler::disconnectWlan(const QString& device_path) {
   network_control_->DisconnectWlan(device_path);
 }
 
+void NetworkControlHandler::requestWlanScan() {
+  network_control_->RequestWlanScan();
+}
+
 void NetworkControlHandler::disconnectEthernet(const QString& device_path) {
   network_control_->DisconnectEthernet(device_path);
 }

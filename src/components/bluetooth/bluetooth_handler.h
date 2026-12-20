@@ -65,6 +65,7 @@ class BluetoothHandler : public QObject {
   Q_INVOKABLE void selectAdapter(const QString& path);
   Q_INVOKABLE void connectDevice(const QString& address);
   Q_INVOKABLE void disconnectDevice(const QString& address);
+  Q_INVOKABLE void setDiscovering(bool discovering);
   Q_INVOKABLE void openPairingSettings();
 
  signals:

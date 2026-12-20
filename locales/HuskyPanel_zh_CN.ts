@@ -119,6 +119,35 @@
     </message>
 </context>
 <context>
+    <name>BluetoothPanel</name>
+    <message>
+        <location filename="../res/interfaces/dock/BluetoothPanel.qml" line="179"/>
+        <source>Bluetooth</source>
+        <translation>蓝牙</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/BluetoothPanel.qml" line="200"/>
+        <source>My Devices</source>
+        <translation>我的设备</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/BluetoothPanel.qml" line="209"/>
+        <location filename="../res/interfaces/dock/BluetoothPanel.qml" line="231"/>
+        <source>Connecting...</source>
+        <translation>正在连接...</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/BluetoothPanel.qml" line="223"/>
+        <source>Other Devices</source>
+        <translation>其他设备</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/BluetoothPanel.qml" line="240"/>
+        <source>Bluetooth settings</source>
+        <translation>蓝牙设置</translation>
+    </message>
+</context>
+<context>
     <name>Calendar</name>
     <message>
         <source>Calendar</source>
@@ -256,6 +285,34 @@
     </message>
 </context>
 <context>
+    <name>DateTimeItem</name>
+    <message>
+        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="149"/>
+        <source>12 Hour Time</source>
+        <translation>12小时制</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="149"/>
+        <source>24 Hour Time</source>
+        <translation>24小时制</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="157"/>
+        <source>Hide Seconds</source>
+        <translation>隐藏秒</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="157"/>
+        <source>Show Seconds</source>
+        <translation>显示秒</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="161"/>
+        <source>Time Settings</source>
+        <translation>时间设置</translation>
+    </message>
+</context>
+<context>
     <name>DeviceWidget</name>
     <message>
         <location filename="../lib/3rdparty/pavucontrol-qt/src/devicewidget.ui" line="14"/>
@@ -366,39 +423,114 @@
 <context>
     <name>Dock</name>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="101"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="68"/>
+        <source>Trash</source>
+        <translation>回收站</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="69"/>
+        <source>System Monitor</source>
+        <translation>系统监视器</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="71"/>
+        <source>Monitor</source>
+        <translation>监视器</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="72"/>
+        <source>Power</source>
+        <translation>电源</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="73"/>
+        <source>Permission Monitor</source>
+        <translation>权限监视</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="74"/>
+        <source>Virtual Keyboard</source>
+        <translation>屏幕键盘</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="76"/>
+        <source>Notify</source>
+        <translation>消息通知</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="77"/>
+        <source>Grand Search</source>
+        <translation>全局搜索</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="79"/>
+        <source>Datetime</source>
+        <translation>时间</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="135"/>
         <source>Mode</source>
         <translation>模式</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="103"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="137"/>
         <source>Fashion Mode</source>
         <translation>时尚模式</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="108"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="142"/>
         <source>Efficient Mode</source>
         <translation>高效模式</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="115"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="149"/>
         <source>Size</source>
         <translation>大小</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="118"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="152"/>
         <source>Large</source>
         <translation>大</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="123"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="157"/>
         <source>Medium</source>
         <translation>中</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="128"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="162"/>
         <source>Small</source>
         <translation>小</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="169"/>
+        <source>Plugins</source>
+        <translation>插件</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <translation type="vanished">声音</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation type="vanished">网络</translation>
+    </message>
+    <message>
+        <source>Bluetooth</source>
+        <translation type="vanished">蓝牙</translation>
+    </message>
+</context>
+<context>
+    <name>FashionNotifyItem</name>
+    <message>
+        <location filename="../res/interfaces/dock/FashionNotifyItem.qml" line="62"/>
+        <source>Notify</source>
+        <translation>消息通知</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/FashionNotifyItem.qml" line="73"/>
+        <source>Open Control Center</source>
+        <translation>打开控制中心</translation>
     </message>
 </context>
 <context>
@@ -741,6 +873,132 @@
     </message>
 </context>
 <context>
+    <name>NetworkPanel</name>
+    <message>
+        <location filename="../res/interfaces/dock/NetworkPanel.qml" line="62"/>
+        <source>Wireless Network</source>
+        <translation>无线网络</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/NetworkPanel.qml" line="311"/>
+        <source>Password</source>
+        <translation>密码</translation>
+    </message>
+</context>
+<context>
+    <name>PluginArea</name>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="38"/>
+        <source>Camera is being used by %1</source>
+        <translation>摄像头正在被使用：%1</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="39"/>
+        <source>Camera is being used</source>
+        <translation>摄像头正在被使用</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="43"/>
+        <source>Microphone is being used by %1</source>
+        <translation>麦克风正在被使用：%1</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="44"/>
+        <source>Microphone is being used</source>
+        <translation>麦克风正在被使用</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="62"/>
+        <source>Processor: %1</source>
+        <translation>处理器: %1</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="64"/>
+        <source>Memory: %1</source>
+        <translation>内存: %1</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="130"/>
+        <source>Virtual Keyboard</source>
+        <translation>屏幕键盘</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="139"/>
+        <source>Settings</source>
+        <translation>设置</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="169"/>
+        <source>Notify</source>
+        <translation>消息通知</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="178"/>
+        <source>Open Control Center</source>
+        <translation>打开控制中心</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="195"/>
+        <source>Power</source>
+        <translation>电源</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="211"/>
+        <source>Shut down</source>
+        <translation>关机</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="215"/>
+        <source>Restart</source>
+        <translation>重启</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="219"/>
+        <source>Suspend</source>
+        <translation>待机</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="227"/>
+        <source>Hibernate</source>
+        <translation>休眠</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="231"/>
+        <source>Lock</source>
+        <translation>锁定</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="235"/>
+        <source>Log out</source>
+        <translation>注销</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="241"/>
+        <source>Switch account</source>
+        <translation>切换帐户</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="245"/>
+        <source>Power settings</source>
+        <translation>电源设置</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="266"/>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="277"/>
+        <source>Grand Search</source>
+        <translation>全局搜索</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/PluginArea.qml" line="286"/>
+        <source>Search settings</source>
+        <translation>搜索设置</translation>
+    </message>
+</context>
+<context>
     <name>QObject</name>
     <message>
         <location filename="../lib/3rdparty/pavucontrol-qt/src/pavucontrol.cc" line="66"/>
@@ -1003,6 +1261,24 @@
     </message>
 </context>
 <context>
+    <name>SoundPanel</name>
+    <message>
+        <location filename="../res/interfaces/dock/SoundPanel.qml" line="74"/>
+        <source>Device</source>
+        <translation>设备</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/SoundPanel.qml" line="122"/>
+        <source>Application</source>
+        <translation>应用</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/SoundPanel.qml" line="201"/>
+        <source>Output Device</source>
+        <translation>输出设备</translation>
+    </message>
+</context>
+<context>
     <name>SourceOutputWidget</name>
     <message>
         <location filename="../lib/3rdparty/pavucontrol-qt/src/sourceoutputwidget.cc" line="35"/>
@@ -1066,50 +1342,183 @@
 <context>
     <name>StatusArea</name>
     <message>
-        <location filename="../res/interfaces/dock/StatusArea.qml" line="68"/>
-        <source>Volume %1</source>
-        <translation type="unfinished"></translation>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="97"/>
+        <source>Wireless Network</source>
+        <translation>无线网络</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/StatusArea.qml" line="69"/>
-        <source>No output device</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../res/interfaces/dock/StatusArea.qml" line="77"/>
-        <location filename="../res/interfaces/dock/StatusArea.qml" line="85"/>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="100"/>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="104"/>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="116"/>
         <source>Not connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/StatusArea.qml" line="86"/>
-        <source>Wired connection</source>
-        <translation type="unfinished"></translation>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="102"/>
+        <source>Connecting</source>
+        <translation>正在连接</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/StatusArea.qml" line="94"/>
-        <source>Charging</source>
-        <translation type="unfinished"></translation>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="106"/>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="114"/>
+        <source>Connected but no Internet access</source>
+        <translation>已连接网络但无法访问互联网</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/StatusArea.qml" line="95"/>
-        <source>On battery</source>
-        <translation type="unfinished"></translation>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="107"/>
+        <source>Wireless connection: %1</source>
+        <translation>无线连接：%1</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/StatusArea.qml" line="104"/>
-        <source>Bluetooth on</source>
-        <translation type="unfinished"></translation>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="112"/>
+        <source>Unknown</source>
+        <translation>未知</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/StatusArea.qml" line="105"/>
-        <source>Bluetooth off</source>
-        <translation type="unfinished"></translation>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="115"/>
+        <source>Connected</source>
+        <translation>已连接</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/StatusArea.qml" line="113"/>
-        <source>Notification Center</source>
-        <translation type="unfinished"></translation>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="116"/>
+        <source>No Network</source>
+        <translation>无网络访问</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="134"/>
+        <source>Charged %1, Health: %2%</source>
+        <translation>已充满%1，健康度：%2%</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="135"/>
+        <source>Capacity %1, fully charged</source>
+        <translation>电量%1，已充满</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="137"/>
+        <source>Capacity %1</source>
+        <translation>电量%1</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="141"/>
+        <source>Charging %1, %2 hr %3 min until full, health: %4%</source>
+        <translation>正在充电%1，还需%2小时%3分钟，健康度：%4%</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="142"/>
+        <source>Charging %1, %2 min until full, health: %3%</source>
+        <translation>正在充电%1，还需%2分钟，健康度：%3%</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="144"/>
+        <source>Charging %1, %2 hr %3 min until full</source>
+        <translation>正在充电%1，还需%2小时%3分钟</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="145"/>
+        <source>Charging %1, %2 min until full</source>
+        <translation>正在充电%1，还需%2分钟</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="149"/>
+        <source>Capacity %1, %2 hr %3 min remaining, Health: %4%</source>
+        <translation>电量%1，剩余%2小时%3分钟，健康度：%4%</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="150"/>
+        <source>Capacity %1, %2 min remaining, Health: %3%</source>
+        <translation>电量%1，剩余%2分钟，健康度：%3%</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="152"/>
+        <source>Capacity %1, %2 hr %3 min remaining</source>
+        <translation>电量%1，剩余%2小时%3分钟</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="153"/>
+        <source>Capacity %1, %2 min remaining</source>
+        <translation>电量%1，剩余%2分钟</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="158"/>
+        <source>Turned off</source>
+        <translation>蓝牙关闭</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="162"/>
+        <source>%1 connected</source>
+        <translation>%1 已连接</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="164"/>
+        <source>Bluetooth</source>
+        <translation>蓝牙</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="200"/>
+        <source>Current Volume %1</source>
+        <translation>当前音量%1</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="215"/>
+        <source>Unmute</source>
+        <translation>取消静音</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="215"/>
+        <source>Mute</source>
+        <translation>静音</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="219"/>
+        <source>Audio Settings</source>
+        <translation>音量设置</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="242"/>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="270"/>
+        <source>Disable network</source>
+        <translation>关闭网络</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="242"/>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="271"/>
+        <source>Enable network</source>
+        <translation>启用网络</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="246"/>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="280"/>
+        <source>Network settings</source>
+        <translation>网络设置</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="303"/>
+        <source>Power settings</source>
+        <translation>电源设置</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="328"/>
+        <source>Turn off</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="328"/>
+        <source>Turn on</source>
+        <translation>开启</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/StatusArea.qml" line="332"/>
+        <source>Bluetooth settings</source>
+        <translation>蓝牙设置</translation>
+    </message>
+    <message>
+        <source>Notify</source>
+        <translation type="vanished">消息通知</translation>
+    </message>
+    <message>
+        <source>Open Control Center</source>
+        <translation type="vanished">打开控制中心</translation>
     </message>
 </context>
 <context>
@@ -1148,6 +1557,77 @@
         <location filename="../lib/3rdparty/pavucontrol-qt/src/streamwidget.cc" line="34"/>
         <source>Terminate</source>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SysMonitorItem</name>
+    <message>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="126"/>
+        <source>Refresh</source>
+        <translation>刷新</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="130"/>
+        <source>Open System Monitor</source>
+        <translation>打开系统监视器</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="134"/>
+        <source>Settings</source>
+        <translation>设置</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="137"/>
+        <source>Network speed only</source>
+        <translation>只显示网速</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="138"/>
+        <source>Processor and memory only</source>
+        <translation>只显示CPU、内存</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="139"/>
+        <source>Processor, memory and network speed</source>
+        <translation>显示CPU、内存和网速</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="140"/>
+        <source>Processor, memory, network speed, battery and temperature</source>
+        <translation>显示CPU、内存、网速、电池和CPU温度</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="151"/>
+        <source>Line height</source>
+        <translation>行高</translation>
+    </message>
+</context>
+<context>
+    <name>TrashItem</name>
+    <message>
+        <location filename="../res/interfaces/dock/TrashItem.qml" line="35"/>
+        <source>Trash</source>
+        <translation>回收站</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/TrashItem.qml" line="36"/>
+        <source>Trash - %1 file</source>
+        <translation>回收站 - %1个文件</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/TrashItem.qml" line="37"/>
+        <source>Trash - %1 files</source>
+        <translation>回收站 - %1个文件</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/TrashItem.qml" line="62"/>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/TrashItem.qml" line="67"/>
+        <source>Empty</source>
+        <translation>清空</translation>
     </message>
 </context>
 <context>

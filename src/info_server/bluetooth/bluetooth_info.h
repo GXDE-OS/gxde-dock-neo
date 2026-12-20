@@ -72,10 +72,13 @@ class BluetoothInfo : public QObject {
   // Returns whether the selected adapter is powered on.
   bool GetEnabled() const;
 
-  // Returns the list of known devices for the selected adapter. Each
-  // entry is a QVariantMap with keys: "address" (QString), "name"
-  // (QString), "icon" (QString — material icon name), "state" (QString
-  // — "connected" | "paired" | "connecting" | "failed").
+  // Returns the list of devices for the selected adapter: the paired
+  // ones, and the named unpaired ones in range. Each entry is a
+  // QVariantMap with keys: "address" (QString), "name" (QString), "icon"
+  // (QString — material icon name), "bluezIcon" (QString — the freedesktop
+  // icon name BlueZ gives), "paired" (bool), "state" (QString —
+  // "connected" | "paired" | "connecting" | "failed"; "paired" also for an
+  // unpaired device that is not connecting).
   QVariantList GetDevices() const;
 
   // Powers the selected adapter on or off.
@@ -84,10 +87,13 @@ class BluetoothInfo : public QObject {
   // Changes the active adapter. @p path is a BlueZ D-Bus object path.
   void SelectAdapter(const QString& path);
 
-  // Initiates an async D-Bus Connect() call on a device. The device's
-  // state transitions to "connecting" immediately, and then to
-  // "connected" or "failed" when the call completes.
+  // Initiates an async D-Bus Connect() call on a device, pairing it first
+  // if it is not paired. The device's state transitions to "connecting"
+  // immediately, and then to "connected" or "failed" when the call
+  // completes.
   void ConnectDevice(const QString& address);
+  // Starts or stops looking for devices in range on the selected adapter.
+  void SetDiscovering(bool discovering);
 
   // Initiates an async D-Bus Disconnect() call on a device.
   void DisconnectDevice(const QString& address);
@@ -107,6 +113,10 @@ class BluetoothInfo : public QObject {
   // Rebuilds devices_ for the selected adapter from managed_objects_.
   void RebuildDevices();
 
+  // Returns the object path of the device with @p address, or empty.
+  QString DevicePath(const QString& address) const;
+  // Calls Connect() on a device and tracks the result.
+  void CallConnect(const QString& address, const QString& device_path);
   // Returns the material icon name for a BlueZ device icon string.
   static QString IconForDevice(const QString& bluez_icon);
 
@@ -138,6 +148,8 @@ class BluetoothInfo : public QObject {
   QString selected_adapter_path_;
   QVariantList adapters_;
   QVariantList devices_;
+  // The adapter this object started discovery on, if any.
+  QString discovering_adapter_path_;
 
   // Per-device overrides for connecting/failed states (address → state).
   QMap<QString, DeviceState> device_state_overrides_;
