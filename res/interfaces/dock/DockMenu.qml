@@ -5,21 +5,21 @@ import QtQuick.Effects
 import QtQuick.Templates as T
 import QtQuick.Controls.Gxde as Gx
 
-// The dock's menu: a frosted panel, as GXDE draws its menus, with a rounded
-// highlight that slides to the hovered item.
+// The dock's menu, in the look MenuLook gives: a panel with a shadow, and one
+// highlight for the hovered item.
 T.Menu {
   id: control
 
   readonly property bool wayland: Qt.platform.pluginName.startsWith("wayland")
-  readonly property bool dark: Gx.GxdePalette.dark
-  readonly property int radius: 6
+  readonly property int radius: MenuLook.radius
   // Room for a shadow around the panel, on X11 only. On Wayland the panel
   // fills the window: the compositor places and flips popups by their
   // windows, and room around the panel would end up between a menu and its
   // submenu.
-  readonly property int shadowMargin: wayland ? 0 : 12
+  readonly property int shadowMargin: MenuLook.shadowMargin(wayland)
   property bool blurBehind: false
-  // Whether any item shows an icon; all texts then start after the icons.
+  // Whether any item shows an icon, or can be checked: all texts then
+  // start after them.
   readonly property bool hasIcons: {
     for (let i = 0; i < count; ++i) {
       const item = itemAt(i)
@@ -28,11 +28,14 @@ T.Menu {
     }
     return false
   }
-
-  readonly property color textColor: dark ? "#ffffff" : "#000000"
-  readonly property color separatorColor: dark ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(0, 0, 0, 0.1)
-  // The highlight of the system menus.
-  readonly property color highlightColor: "#0081ff"
+  readonly property bool hasCheckable: {
+    for (let i = 0; i < count; ++i) {
+      const item = itemAt(i)
+      if (item && item.checkable)
+        return true
+    }
+    return false
+  }
 
   implicitWidth: Math.ceil(Math.max(implicitBackgroundWidth + leftInset + rightInset,
                                     contentWidth + leftPadding + rightPadding))
@@ -41,8 +44,8 @@ T.Menu {
 
   leftPadding: 0
   rightPadding: 0
-  topPadding: 8
-  bottomPadding: 8
+  topPadding: MenuLook.verticalPadding
+  bottomPadding: MenuLook.verticalPadding
   margins: 0
   overlap: 0
   popupType: T.Popup.Window
@@ -82,7 +85,7 @@ T.Menu {
     const window = background.Window.window
     if (!opened || !window || (parent && window === parent.Window.window))
       return
-    blurBehind = Gx.WindowEffects.isBlurSupported()
+    blurBehind = MenuLook.blur && Gx.WindowEffects.isBlurSupported()
     if (blurBehind)
       Gx.WindowEffects.setBlurBehind(window, panel.mapToItem(null, 0, 0, panel.width, panel.height),
                                      radius)
@@ -167,11 +170,20 @@ T.Menu {
       property bool placed: false
 
       z: -1
-      x: 6
-      width: list.width - 12
+      x: MenuLook.highlightInset
+      width: list.width - 2 * MenuLook.highlightInset
       height: target ? target.height : 0
-      radius: control.radius
-      color: control.highlightColor
+      radius: MenuLook.highlightRadius
+      // A highlight close to a rounded corner of the panel follows it.
+      readonly property real cornerRadius: control.radius - MenuLook.highlightInset
+      readonly property real topGap: control.topPadding + y - list.contentY - MenuLook.highlightInset
+      readonly property real bottomGap: control.height - control.topPadding - y + list.contentY
+                                        - height - MenuLook.highlightInset
+      topLeftRadius: Math.max(radius, cornerRadius - topGap)
+      topRightRadius: topLeftRadius
+      bottomLeftRadius: Math.max(radius, cornerRadius - bottomGap)
+      bottomRightRadius: bottomLeftRadius
+      color: MenuLook.highlightColor
       visible: target !== null
 
       onTargetChanged: {
@@ -179,7 +191,7 @@ T.Menu {
           return
         // The first highlight of a showing appears in place; later ones
         // slide there from the last, also across a disabled item.
-        if (!placed)
+        if (!placed || !MenuLook.highlightSlides)
           slide.enabled = false
         y = target.y
         slide.enabled = true
@@ -194,7 +206,7 @@ T.Menu {
   }
 
   background: Item {
-    implicitWidth: 162 + 2 * control.shadowMargin
+    implicitWidth: MenuLook.minimumWidth + 2 * control.shadowMargin
     implicitHeight: 20 + 2 * control.shadowMargin
 
     // The shadow only outside the panel, which is see-through over a blur.
@@ -208,8 +220,9 @@ T.Menu {
         anchors.fill: parent
         anchors.margins: control.shadowMargin
         radius: control.radius
-        blur: 12
-        color: Qt.rgba(0, 0, 0, 0.06)
+        offset.y: MenuLook.shadowOffset
+        blur: MenuLook.shadowBlur
+        color: MenuLook.shadowColor
       }
     }
 
@@ -241,13 +254,9 @@ T.Menu {
       anchors.fill: parent
       anchors.margins: control.shadowMargin
       radius: control.radius
-      color: {
-        const base = control.dark ? Qt.rgba(37 / 255, 37 / 255, 37 / 255, 1)
-                                  : Qt.rgba(248 / 255, 248 / 255, 248 / 255, 1)
-        return control.blurBehind ? Qt.alpha(base, 0.3) : base
-      }
+      color: MenuLook.panelColor(control.blurBehind)
       border.width: 1
-      border.color: Qt.rgba(0, 0, 0, 0.15)
+      border.color: MenuLook.borderColor
     }
   }
 

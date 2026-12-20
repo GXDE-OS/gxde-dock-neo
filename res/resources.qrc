@@ -26,6 +26,8 @@
         <file>interfaces/dock/DockMenuItem.qml</file>
         <file>interfaces/dock/DockMenuSeparator.qml</file>
         <file>interfaces/dock/TrayMenu.qml</file>
+        <file>interfaces/dock/MenuLook.qml</file>
+        <file>interfaces/dock/qmldir</file>
         <file>interfaces/dock/RunningIndicator.qml</file>
         <file>interfaces/dock/LauncherItem.qml</file>
         <file>interfaces/dock/AppItem.qml</file>

@@ -1,0 +1,27 @@
+singleton MenuLook 1.0 MenuLook.qml
+AppItem 1.0 AppItem.qml
+BluetoothGlyph 1.0 BluetoothGlyph.qml
+ChoiceMenuItem 1.0 ChoiceMenuItem.qml
+ContainerItem 1.0 ContainerItem.qml
+DateTimeItem 1.0 DateTimeItem.qml
+DockIcon 1.0 DockIcon.qml
+DockItemArea 1.0 DockItemArea.qml
+DockMenuItem 1.0 DockMenuItem.qml
+DockMenu 1.0 DockMenu.qml
+DockMenuSeparator 1.0 DockMenuSeparator.qml
+DockMetrics 1.0 DockMetrics.qml
+DockPopup 1.0 DockPopup.qml
+Dock 1.0 Dock.qml
+DockTip 1.0 DockTip.qml
+DragIcon 1.0 DragIcon.qml
+FashionTray 1.0 FashionTray.qml
+LauncherItem 1.0 LauncherItem.qml
+PluginCell 1.0 PluginCell.qml
+PreviewCloseButton 1.0 PreviewCloseButton.qml
+RunningIndicator 1.0 RunningIndicator.qml
+ShowDesktopItem 1.0 ShowDesktopItem.qml
+StatusArea 1.0 StatusArea.qml
+TrayArea 1.0 TrayArea.qml
+TrayIcon 1.0 TrayIcon.qml
+TrayMenu 1.0 TrayMenu.qml
+WindowPreview 1.0 WindowPreview.qml

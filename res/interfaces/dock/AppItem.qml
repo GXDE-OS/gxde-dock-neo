@@ -78,7 +78,37 @@ Item {
     size: root.metrics.appIconSize
     source: root.iconName
     hovered: area.containsMouse
-    bouncing: root.launching
+
+    // In fashion mode an app that wants attention swings on, a second apart.
+    onSwingFinished: attentionSwing.restart()
+  }
+
+  // Starting an app with no windows swings its icon once.
+  onLaunchingChanged: {
+    if (launching && !running)
+      icon.swing()
+  }
+  // As the original dock, it stands still again once a window shows.
+  onWindowCountChanged: {
+    if (!attention)
+      icon.stopSwing()
+  }
+  onAttentionChanged: {
+    if (attention && metrics.fashion) {
+      icon.swing()
+    } else if (!attention) {
+      attentionSwing.stop()
+      icon.stopSwing()
+    }
+  }
+
+  Timer {
+    id: attentionSwing
+    interval: 1000
+    onTriggered: {
+      if (root.attention && root.metrics.fashion)
+        icon.swing()
+    }
   }
 
   DockItemArea {

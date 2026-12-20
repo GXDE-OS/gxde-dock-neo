@@ -93,27 +93,27 @@
 <context>
     <name>AppItem</name>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="199"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="229"/>
         <source>Open new window</source>
         <translation>打开新窗口</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="199"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="229"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="204"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="234"/>
         <source>Undock</source>
         <translation>移除驻留</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="204"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="234"/>
         <source>Dock</source>
         <translation>驻留</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="208"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="238"/>
         <source>Close All</source>
         <translation>关闭所有</translation>
     </message>

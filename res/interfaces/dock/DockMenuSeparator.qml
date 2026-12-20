@@ -2,18 +2,25 @@
 
 import QtQuick
 import QtQuick.Templates as T
-import QtQuick.Controls.Gxde as Gx
 
+// A line between the items of a DockMenu, in the look MenuLook gives.
 T.MenuSeparator {
-  implicitWidth: 162
-  implicitHeight: 2
+  implicitWidth: MenuLook.minimumWidth
+  implicitHeight: MenuLook.separatorHeight
   topPadding: 0
   bottomPadding: 0
-  leftPadding: 6
-  rightPadding: 6
+  leftPadding: MenuLook.separatorInset
+  rightPadding: MenuLook.separatorInset
 
-  contentItem: Rectangle {
-    implicitHeight: 2
-    color: Gx.GxdePalette.dark ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(0, 0, 0, 0.1)
+  contentItem: Item {
+    implicitHeight: MenuLook.separatorHeight
+
+    Rectangle {
+      width: parent.width
+      height: MenuLook.separatorLine
+      // DTK2 draws a 1px line through the middle of a 5px item.
+      y: Math.floor((parent.height - height) / 2)
+      color: MenuLook.separatorColor
+    }
   }
 }
