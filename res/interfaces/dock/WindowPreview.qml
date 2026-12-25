@@ -5,7 +5,8 @@ import GxdeDock
 
 // The windows of an app, shown when its dock item is hovered: a row of
 // live pictures, or a list of titles where windows cannot be captured.
-// Clicking one raises that window.
+// Clicking one raises that window. In the GXDE look what the pointer
+// brings up fades in and out.
 DockPopup {
   id: root
 
@@ -43,7 +44,12 @@ DockPopup {
 
           // A window asking for attention.
           Rectangle {
-            visible: card.modelData.attention
+            opacity: card.modelData.attention ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+              enabled: root.metrics.modern
+              NumberAnimation { duration: root.metrics.styleDuration; easing.type: Easing.OutCubic }
+            }
             anchors.fill: parent
             radius: 5
             color: root.metrics.attentionFill
@@ -52,7 +58,12 @@ DockPopup {
           // Hover plate of the picture card.
           Rectangle {
             id: plate
-            visible: root.showPictures && card.hovered
+            opacity: root.showPictures && card.hovered ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+              enabled: root.metrics.modern
+              NumberAnimation { duration: root.metrics.styleDuration; easing.type: Easing.OutCubic }
+            }
             anchors.fill: parent
             anchors.margins: root.metrics.previewCardInset
             radius: 4
@@ -61,7 +72,12 @@ DockPopup {
 
           // Hover plate of the title row.
           Rectangle {
-            visible: !root.showPictures && card.hovered
+            opacity: !root.showPictures && card.hovered ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+              enabled: root.metrics.modern
+              NumberAnimation { duration: root.metrics.styleDuration; easing.type: Easing.OutCubic }
+            }
             anchors.fill: parent
             color: Qt.rgba(1, 1, 1, 0.2)
           }
@@ -90,7 +106,12 @@ DockPopup {
 
           // The title over the hovered picture.
           Item {
-            visible: root.showPictures && card.hovered && picture.hasImage
+            opacity: root.showPictures && card.hovered && picture.hasImage ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+              enabled: root.metrics.modern
+              NumberAnimation { duration: root.metrics.styleDuration; easing.type: Easing.OutCubic }
+            }
             anchors.left: plate.left
             anchors.right: plate.right
             anchors.bottom: plate.bottom
@@ -129,7 +150,12 @@ DockPopup {
 
           PreviewCloseButton {
             id: close
-            visible: card.hovered
+            opacity: card.hovered ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+              enabled: root.metrics.modern
+              NumberAnimation { duration: root.metrics.styleDuration; easing.type: Easing.OutCubic }
+            }
             anchors.right: parent.right
             anchors.top: root.showPictures ? parent.top : undefined
             anchors.verticalCenter: root.showPictures ? undefined

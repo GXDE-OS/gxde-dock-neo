@@ -16,6 +16,11 @@ Item {
   implicitWidth: metrics.itemWidth
   implicitHeight: metrics.itemHeight
 
+  ItemLight {
+    metrics: root.metrics
+    hovered: area.containsMouse
+  }
+
   Image {
     anchors.centerIn: parent
     width: root.metrics.iconSize

@@ -7,6 +7,8 @@
 
 #include <cstring>
 
+#include <QSettings>
+
 #include "absl/log/log.h"
 
 namespace dock {
@@ -22,6 +24,11 @@ constexpr char kKeyOpacity[] = "opacity";
 constexpr char kKeyPosition[] = "position";
 constexpr char kKeyHideMode[] = "hide-mode";
 constexpr char kKeyWindowSplit[] = "window-split";
+
+// This dock's own settings: $XDG_CONFIG_HOME/GXDE/gxde-dock-neo.conf.
+constexpr char kOwnOrganization[] = "GXDE";
+constexpr char kOwnApplication[] = "gxde-dock-neo";
+constexpr char kKeyModern[] = "Appearance/Modern";
 
 // The daemon stores docked apps as "/S@<desktop id without .desktop>".
 constexpr char kDockedAppPrefix[] = "/S@";
@@ -75,6 +82,9 @@ DockSettings::DockSettings(QObject* parent) : QObject(parent) {
   appearance_gsettings_ = OpenSettings(kAppearanceSchema, kKeyOpacity);
 
   ReadDisplayMode();
+  modern_ = QSettings(QLatin1String(kOwnOrganization),
+    QLatin1String(kOwnApplication)).value(QLatin1String(kKeyModern),
+    false).toBool();
   ReadIconSize();
   ReadOpacity();
   ReadDockedApps();
@@ -182,6 +192,16 @@ void DockSettings::ReadDockedApps() {
     docked_apps_ = apps;
     emit DockedAppsChanged();
   }
+}
+
+void DockSettings::SetModern(bool modern) {
+  if (modern == modern_) {
+    return;
+  }
+  QSettings(QLatin1String(kOwnOrganization), QLatin1String(kOwnApplication))
+    .setValue(QLatin1String(kKeyModern), modern);
+  modern_ = modern;
+  emit ModernChanged();
 }
 
 void DockSettings::SetFashionMode(bool fashion) {

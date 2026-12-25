@@ -7,6 +7,8 @@ import QtQuick.Controls.Gxde as Gx
 // and the edge the way the original gxde-dock derives them.
 QtObject {
   required property bool fashion
+  // The modern look of either mode: the same layout, drawn anew.
+  property bool modern: false
   required property int iconSize
   required property real opacity
   // The screen edge: "top", "right", "bottom" or "left".
@@ -76,11 +78,28 @@ QtObject {
 
   // Panel: black, as translucent as the system opacity says.
   readonly property color panelColor: Qt.rgba(0, 0, 0, opacity)
+  // Whether what the dock leaves transparent shows the desktop.
+  property bool composited: true
   // A soft shadow around the panel, as the original's V23 mode casts:
   // this wide, fading out from this alpha (of 255) at the panel as the
   // square of the distance left.
   readonly property int shadowSize: 10
   readonly property int shadowAlpha: 40
+
+  // The modern look: light from the screen edge. The panel is a shade
+  // lighter on its side into the screen, with a line of light along that
+  // side; under the apps light rises from the edge, the original's
+  // indicator bar at its core in fashion mode, the original's cell filled
+  // with it in efficient mode.
+  readonly property int panelRadius: !fashion ? 0 : modern ? 8 : fashionRadius
+  readonly property color panelLift: Qt.rgba(0.15, 0.16, 0.18, opacity)
+  readonly property color rimColor: Qt.rgba(1, 1, 1, fashion ? 0.22 : 0.12)
+  // The fashion glow, as shares of the cell: how far along the edge, and
+  // how far into the screen.
+  readonly property real glowLength: 0.9
+  readonly property real glowReach: 0.55
+  readonly property color attention: Qt.rgba(241 / 255, 138 / 255, 46 / 255, 1)
+  readonly property int styleDuration: 200
 
   readonly property color accent: "#2ca7f8"
   readonly property color activeFill: Qt.rgba(44 / 255, 167 / 255, 248 / 255, 0.3)

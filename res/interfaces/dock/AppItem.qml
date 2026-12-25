@@ -5,8 +5,9 @@ import QtQuick.Controls.Gxde as Gx
 
 // One app on the dock. Efficient mode marks running and active apps with a
 // tinted cell, fashion mode with a bar between the icon and the screen
-// edge. Hovering a running app previews its windows; dragging it moves it
-// along the dock, or off the dock when dropped well away from it.
+// edge; the modern look lights them from the screen edge instead.
+// Hovering a running app previews its windows; dragging it moves it along
+// the dock, or off the dock when dropped well away from it.
 Item {
   id: root
 
@@ -44,8 +45,8 @@ Item {
   // Efficient mode cell.
   Rectangle {
     id: cell
-    visible: !root.metrics.fashion && (root.running || root.active)
-             && !root.dragged
+    visible: !root.metrics.fashion && !root.metrics.modern
+             && (root.running || root.active) && !root.dragged
     anchors.fill: parent
     anchors.margins: 1
     color: root.active ? root.metrics.activeFill
@@ -63,9 +64,19 @@ Item {
     }
   }
 
+  // The modern look's light, in place of both.
+  ItemLight {
+    visible: root.metrics.modern && !root.dragged
+    metrics: root.metrics
+    hovered: area.containsMouse
+    running: root.running
+    active: root.active
+    attention: root.attention
+  }
+
   // Fashion mode indicator, 1px off the screen edge.
   RunningIndicator {
-    visible: root.metrics.fashion && root.running && !root.dragged
+    visible: root.metrics.fashion && !root.metrics.modern && root.running && !root.dragged
     active: root.active
     vertical: root.metrics.vertical
     x: !root.metrics.vertical ? Math.round((parent.width - width) / 2)

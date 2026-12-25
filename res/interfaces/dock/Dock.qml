@@ -20,6 +20,8 @@ Window {
     id: dockMetrics
     // qmllint disable unqualified
     fashion: DockSettings.fashionMode
+    modern: DockSettings.modern
+    composited: DockWindow.composited
     iconSize: DockSettings.iconSize
     opacity: DockSettings.opacity
     position: DockSettings.position
@@ -63,10 +65,15 @@ Window {
     ? fromLength + (panelLength - fromLength) * morph : panelLength
   readonly property real shownThickness: morphing
     ? fromThickness + (panelThickness - fromThickness) * morph : panelThickness
+  // The corners away from the screen edge, which change with the mode.
+  property real shownRadius: dockMetrics.panelRadius
+  Behavior on shownRadius {
+    NumberAnimation { duration: 300; easing.type: Easing.InOutCubic }
+  }
   // The shadow, on the panel's side away from the screen edge. Only where
   // what the window leaves transparent shows the desktop: X11 without a
   // compositing manager would paint it black.
-  readonly property int shadow: DockWindow.composited ? dockMetrics.shadowSize : 0 // qmllint disable unqualified
+  readonly property int shadow: dockMetrics.composited ? dockMetrics.shadowSize : 0
   // Thick enough for both panels while it morphs, and their shadow.
   readonly property int windowThickness: shadow + (morphing
     ? Math.max(Math.ceil(fromThickness), panelThickness) : panelThickness)
@@ -107,6 +114,7 @@ Window {
     target: dockMetrics
     function onFashionChanged() { root.startMorph() }
     function onIconSizeChanged() { root.startMorph() }
+    function onModernChanged() { root.startMorph() }
   }
 
   // On another edge the dock comes in afresh: nothing morphs from the old
@@ -199,6 +207,7 @@ Window {
   onPanelStartChanged: Qt.callLater(settle)
   onPanelLengthChanged: Qt.callLater(settle)
   onPanelThicknessChanged: Qt.callLater(settle)
+  onShownRadiusChanged: Qt.callLater(updatePanel)
   // Length and place change together, and either handler may run before
   // the other value follows: update once both have.
   onShownStartChanged: Qt.callLater(updatePanel)
@@ -408,301 +417,352 @@ Window {
     if (!Gx.WindowEffects.isBlurSupported())
       return
     if (across > 0)
-      Gx.WindowEffects.setBlurBehind(root, shown,
-                                     dockMetrics.fashion ? dockMetrics.fashionRadius : 0)
+      Gx.WindowEffects.setBlurBehind(root, shown, Math.round(shownRadius))
     else
       Gx.WindowEffects.clearBlurBehind(root)
   }
 
-  // The pointer on the dock, the strip of a hidden one included.
+  // Everything the dock shows. The pointer on it, the strip of a hidden
+  // dock included, holds the dock: the
+  // handler is on the parent of the items, which keeps it hovered while
+  // an item under the pointer takes the hover itself.
   Item {
     anchors.fill: parent
     HoverHandler {
       id: dockHover
     }
-  }
 
-  // A drag reaching the edge of a hidden dock brings it back, for a drop.
-  DropArea {
-    id: edgeDrop
-    anchors.fill: parent
-    enabled: root.hideProgress > 0
-  }
-
-  DockShadow {
-    target: shownPanel
-    edge: root.edge
-    radius: dockMetrics.fashion ? dockMetrics.fashionRadius : 0
-    size: root.shadow
-    peakAlpha: dockMetrics.shadowAlpha
-    visible: root.shadow > 0 && root.hideProgress < 1
-  }
-
-  // The panel as it shows, which clips the items while it morphs.
-  Item {
-    id: shownPanel
-    readonly property rect area: root.panelRect(root.shownStart, root.shownLength,
-                                                root.shownThickness, root.slide)
-    x: area.x
-    y: area.y
-    width: area.width
-    height: area.height
-    clip: root.morphing
-
-    // Panel background. The fashion panel rounds only the corners away
-    // from the screen edge. One shape: the colour is see-through, and a
-    // second shape over the other corners would darken where the two
-    // overlap.
-    Rectangle {
-      readonly property real round: dockMetrics.fashion ? dockMetrics.fashionRadius : 0
+    // A drag reaching the edge of a hidden dock brings it back, for a drop.
+    DropArea {
+      id: edgeDrop
       anchors.fill: parent
-      topLeftRadius: root.edge === "bottom" || root.edge === "right" ? round : 0
-      topRightRadius: root.edge === "bottom" || root.edge === "left" ? round : 0
-      bottomLeftRadius: root.edge === "top" || root.edge === "right" ? round : 0
-      bottomRightRadius: root.edge === "top" || root.edge === "left" ? round : 0
-      color: dockMetrics.panelColor
+      enabled: root.hideProgress > 0
     }
 
-    // The items, laid out for the panel as it ends up, along the screen
-    // edge in window coordinates.
+    DockShadow {
+      target: shownPanel
+      edge: root.edge
+      radius: root.shownRadius
+      size: root.shadow
+      peakAlpha: dockMetrics.shadowAlpha
+      visible: root.shadow > 0 && root.hideProgress < 1
+    }
+
+    // The panel as it shows, which clips the items while it morphs.
     Item {
-      id: stage
-      x: root.vertical ? (root.edge === "right" ? root.shownThickness - root.panelThickness : 0)
-                       : -root.shownStart
-      y: root.vertical ? -root.shownStart
-                       : (root.edge === "bottom" ? root.shownThickness - root.panelThickness : 0)
-      width: root.vertical ? root.panelThickness : root.windowLength
-      height: root.vertical ? root.windowLength : root.panelThickness
+      id: shownPanel
+      readonly property rect area: root.panelRect(root.shownStart, root.shownLength,
+                                                  root.shownThickness, root.slide)
+      x: area.x
+      y: area.y
+      width: area.width
+      height: area.height
+      clip: root.morphing
 
-      // Right click on the empty panel.
-      MouseArea {
-        id: panelArea
-        x: root.vertical ? 0 : root.panelStart
-        y: root.vertical ? root.panelStart : 0
-        width: root.vertical ? parent.width : root.panelLength
-        height: root.vertical ? root.panelLength : parent.height
-        acceptedButtons: Qt.RightButton
-        onClicked: (mouse) => dockMenu.openAt(panelArea, mouse.x, mouse.y)
-
-        DockMenu {
-          id: dockMenu
-          onOpened: dockMetrics.menuOpen = true
-          onClosed: dockMetrics.menuOpen = false
-
-          DockMenu {
-            title: qsTr("Mode")
-            ChoiceMenuItem {
-              text: qsTr("Fashion Mode")
-              selected: dockMetrics.fashion
-              onTriggered: DockSettings.fashionMode = true // qmllint disable unqualified
-            }
-            ChoiceMenuItem {
-              text: qsTr("Efficient Mode")
-              selected: !dockMetrics.fashion
-              onTriggered: DockSettings.fashionMode = false // qmllint disable unqualified
-            }
-          }
-
-          DockMenu {
-            title: qsTr("Location")
-            Repeater {
-              model: [
-                { value: "top", title: qsTr("Top") },
-                { value: "bottom", title: qsTr("Bottom") },
-                { value: "left", title: qsTr("Left") },
-                { value: "right", title: qsTr("Right") },
-              ]
-              ChoiceMenuItem {
-                required property var modelData
-                text: modelData.title
-                selected: DockSettings.position === modelData.value // qmllint disable unqualified
-                onTriggered: DockSettings.position = modelData.value // qmllint disable unqualified
-              }
-            }
-          }
-
-          DockMenu {
-            title: qsTr("Size")
-            // The three sizes of the original dock.
-            ChoiceMenuItem {
-              text: qsTr("Large")
-              selected: dockMetrics.iconSize === 48
-              onTriggered: DockSettings.iconSize = 48 // qmllint disable unqualified
-            }
-            ChoiceMenuItem {
-              text: qsTr("Medium")
-              selected: dockMetrics.iconSize === 36
-              onTriggered: DockSettings.iconSize = 36 // qmllint disable unqualified
-            }
-            ChoiceMenuItem {
-              text: qsTr("Small")
-              selected: dockMetrics.iconSize === 30
-              onTriggered: DockSettings.iconSize = 30 // qmllint disable unqualified
-            }
-          }
-
-          DockMenu {
-            title: qsTr("Status")
-            Repeater {
-              model: [
-                { value: "keep-showing", title: qsTr("Keep Shown") },
-                { value: "keep-hidden", title: qsTr("Keep Hidden") },
-                { value: "smart-hide", title: qsTr("Smart Hide") },
-              ]
-              ChoiceMenuItem {
-                required property var modelData
-                text: modelData.title
-                selected: DockSettings.hideMode === modelData.value // qmllint disable unqualified
-                onTriggered: DockSettings.hideMode = modelData.value // qmllint disable unqualified
-              }
-            }
-          }
-
-          DockMenu {
-            title: qsTr("Plugins")
-            Repeater {
-              model: root.switchablePlugins
-              ChoiceMenuItem {
-                required property var modelData
-                readonly property bool shown: modelData.name !== "trash" || dockMetrics.fashion
-                visible: shown
-                height: shown ? implicitHeight : 0
-                text: modelData.title
-                selected: dockMetrics.pluginOn(modelData.name)
-                onTriggered: dockMetrics.setPluginOn(modelData.name, !selected)
-              }
-            }
-          }
-
-          ChoiceMenuItem {
-            text: qsTr("Window Split")
-            selected: DockSettings.windowSplit // qmllint disable unqualified
-            onTriggered: DockSettings.windowSplit = !selected // qmllint disable unqualified
-          }
-
-          // Listed only when a system monitor is installed, as the original.
-          DockMenuItem {
-            readonly property bool shown: DockActions.systemMonitorProgram() !== "" // qmllint disable unqualified
-            text: qsTr("System Monitor")
-            visible: shown
-            height: shown ? implicitHeight : 0
-            onTriggered: DockActions.startSystemMonitor() // qmllint disable unqualified
-          }
-        }
-      }
-
-      // Apps dragged in from the launcher or a file manager are docked where
-      // they are dropped.
-      DropArea {
-        id: stageDrop
+      // Panel background. The fashion panel rounds only the corners away
+      // from the screen edge. One shape: the colour is see-through, and a
+      // second shape over the other corners would darken where the two
+      // overlap. The modern look lifts it a shade towards the screen, away
+      // from the edge the light comes from.
+      Rectangle {
+        id: panelBackground
+        readonly property real round: root.shownRadius
+        // Whether the side into the screen is where the gradient starts.
+        readonly property bool innerFirst: root.edge === "bottom" || root.edge === "right"
         anchors.fill: parent
+        topLeftRadius: root.edge === "bottom" || root.edge === "right" ? round : 0
+        topRightRadius: root.edge === "bottom" || root.edge === "left" ? round : 0
+        bottomLeftRadius: root.edge === "top" || root.edge === "right" ? round : 0
+        bottomRightRadius: root.edge === "top" || root.edge === "left" ? round : 0
+        color: dockMetrics.panelColor
+        gradient: dockMetrics.modern ? panelDepth : null
 
-        function desktopIdOf(drag) {
-          const candidates = []
-          if (drag.formats.indexOf("RequestDock") >= 0)
-            candidates.push(drag.getDataAsString("RequestDock"))
-          if (drag.hasText)
-            candidates.push(drag.text)
-          for (const url of drag.urls)
-            candidates.push(url.toString())
-          for (const candidate of candidates) {
-            const id = TaskModel.desktopIdOf(candidate) // qmllint disable unqualified
-            if (id !== "")
-              return id
+        Gradient {
+          id: panelDepth
+          orientation: root.vertical ? Gradient.Horizontal : Gradient.Vertical
+          GradientStop {
+            position: 0
+            color: panelBackground.innerFirst ? dockMetrics.panelLift : dockMetrics.panelColor
           }
-          return ""
+          GradientStop {
+            position: 1
+            color: panelBackground.innerFirst ? dockMetrics.panelColor : dockMetrics.panelLift
+          }
+        }
+      }
+
+      // The modern rim: a line of light along the panel's side into the
+      // screen, brightest in the middle and fading out towards the ends,
+      // as the original's window indicator does.
+      Rectangle {
+        // Clear of the round corners.
+        readonly property real inset: root.shownRadius
+        visible: dockMetrics.modern
+        x: root.vertical ? (root.edge === "left" ? parent.width - width : 0) : inset
+        y: root.vertical ? inset : (root.edge === "top" ? parent.height - height : 0)
+        width: root.vertical ? 1 : parent.width - 2 * inset
+        height: root.vertical ? parent.height - 2 * inset : 1
+        gradient: Gradient {
+          orientation: root.vertical ? Gradient.Vertical : Gradient.Horizontal
+          GradientStop { position: 0; color: "transparent" }
+          GradientStop { position: dockMetrics.fashion ? 0.5 : 0.15; color: dockMetrics.rimColor }
+          GradientStop { position: dockMetrics.fashion ? 0.5 : 0.85; color: dockMetrics.rimColor }
+          GradientStop { position: 1; color: "transparent" }
+        }
+      }
+
+      // The items, laid out for the panel as it ends up, along the screen
+      // edge in window coordinates.
+      Item {
+        id: stage
+        x: root.vertical ? (root.edge === "right" ? root.shownThickness - root.panelThickness : 0)
+                         : -root.shownStart
+        y: root.vertical ? -root.shownStart
+                         : (root.edge === "bottom" ? root.shownThickness - root.panelThickness : 0)
+        width: root.vertical ? root.panelThickness : root.windowLength
+        height: root.vertical ? root.windowLength : root.panelThickness
+
+        // Right click on the empty panel.
+        MouseArea {
+          id: panelArea
+          x: root.vertical ? 0 : root.panelStart
+          y: root.vertical ? root.panelStart : 0
+          width: root.vertical ? parent.width : root.panelLength
+          height: root.vertical ? root.panelLength : parent.height
+          acceptedButtons: Qt.RightButton
+          onClicked: (mouse) => dockMenu.openAt(panelArea, mouse.x, mouse.y)
+
+          DockMenu {
+            id: dockMenu
+            onOpened: dockMetrics.menuOpen = true
+            onClosed: dockMetrics.menuOpen = false
+
+            DockMenu {
+              title: qsTr("Mode")
+              // Each mode as the original draws it, and in GXDE's own look.
+              Repeater {
+                model: [
+                  { fashion: true, modern: true, title: qsTr("Fashion Mode (GXDE)") },
+                  { fashion: true, modern: false, title: qsTr("Fashion Mode (Original)") },
+                  { fashion: false, modern: true, title: qsTr("Efficient Mode (GXDE)") },
+                  { fashion: false, modern: false, title: qsTr("Efficient Mode (Original)") },
+                ]
+                ChoiceMenuItem {
+                  required property var modelData
+                  text: modelData.title
+                  selected: dockMetrics.fashion === modelData.fashion
+                            && dockMetrics.modern === modelData.modern
+                  onTriggered: {
+                    // qmllint disable unqualified
+                    DockSettings.modern = modelData.modern
+                    DockSettings.fashionMode = modelData.fashion
+                    // qmllint enable unqualified
+                  }
+                }
+              }
+            }
+
+            DockMenu {
+              title: qsTr("Location")
+              Repeater {
+                model: [
+                  { value: "top", title: qsTr("Top") },
+                  { value: "bottom", title: qsTr("Bottom") },
+                  { value: "left", title: qsTr("Left") },
+                  { value: "right", title: qsTr("Right") },
+                ]
+                ChoiceMenuItem {
+                  required property var modelData
+                  text: modelData.title
+                  selected: DockSettings.position === modelData.value // qmllint disable unqualified
+                  onTriggered: DockSettings.position = modelData.value // qmllint disable unqualified
+                }
+              }
+            }
+
+            DockMenu {
+              title: qsTr("Size")
+              // The three sizes of the original dock.
+              ChoiceMenuItem {
+                text: qsTr("Large")
+                selected: dockMetrics.iconSize === 48
+                onTriggered: DockSettings.iconSize = 48 // qmllint disable unqualified
+              }
+              ChoiceMenuItem {
+                text: qsTr("Medium")
+                selected: dockMetrics.iconSize === 36
+                onTriggered: DockSettings.iconSize = 36 // qmllint disable unqualified
+              }
+              ChoiceMenuItem {
+                text: qsTr("Small")
+                selected: dockMetrics.iconSize === 30
+                onTriggered: DockSettings.iconSize = 30 // qmllint disable unqualified
+              }
+            }
+
+            DockMenu {
+              title: qsTr("Status")
+              Repeater {
+                model: [
+                  { value: "keep-showing", title: qsTr("Keep Shown") },
+                  { value: "keep-hidden", title: qsTr("Keep Hidden") },
+                  { value: "smart-hide", title: qsTr("Smart Hide") },
+                ]
+                ChoiceMenuItem {
+                  required property var modelData
+                  text: modelData.title
+                  selected: DockSettings.hideMode === modelData.value // qmllint disable unqualified
+                  onTriggered: DockSettings.hideMode = modelData.value // qmllint disable unqualified
+                }
+              }
+            }
+
+            DockMenu {
+              title: qsTr("Plugins")
+              Repeater {
+                model: root.switchablePlugins
+                ChoiceMenuItem {
+                  required property var modelData
+                  readonly property bool shown: modelData.name !== "trash" || dockMetrics.fashion
+                  visible: shown
+                  height: shown ? implicitHeight : 0
+                  text: modelData.title
+                  selected: dockMetrics.pluginOn(modelData.name)
+                  onTriggered: dockMetrics.setPluginOn(modelData.name, !selected)
+                }
+              }
+            }
+
+            ChoiceMenuItem {
+              text: qsTr("Window Split")
+              selected: DockSettings.windowSplit // qmllint disable unqualified
+              onTriggered: DockSettings.windowSplit = !selected // qmllint disable unqualified
+            }
+
+            // Listed only when a system monitor is installed, as the original.
+            DockMenuItem {
+              readonly property bool shown: DockActions.systemMonitorProgram() !== "" // qmllint disable unqualified
+              text: qsTr("System Monitor")
+              visible: shown
+              height: shown ? implicitHeight : 0
+              onTriggered: DockActions.startSystemMonitor() // qmllint disable unqualified
+            }
+          }
         }
 
-        // A tray icon of the efficient mode dragged.
-        readonly property string trayFormat: "application/x-gxde-dock-tray"
-        function isTray(drag) {
-          return !dockMetrics.fashion && drag.formats.indexOf(trayFormat) >= 0
-        }
+        // Apps dragged in from the launcher or a file manager are docked where
+        // they are dropped.
+        DropArea {
+          id: stageDrop
+          anchors.fill: parent
 
-        onEntered: (drag) => {
-          drag.accepted = isTray(drag)
-              || (drag.source === null && desktopIdOf(drag) !== "")
-        }
-        onPositionChanged: (drag) => {
-          if (isTray(drag))
-            efficientTray.dragMoved(mapToGlobal(drag.x, drag.y))
-        }
-        onExited: efficientTray.dragOver = false
-        onDropped: (drop) => {
-          if (isTray(drop)) {
-            efficientTray.dropped(mapToGlobal(drop.x, drop.y))
+          function desktopIdOf(drag) {
+            const candidates = []
+            if (drag.formats.indexOf("RequestDock") >= 0)
+              candidates.push(drag.getDataAsString("RequestDock"))
+            if (drag.hasText)
+              candidates.push(drag.text)
+            for (const url of drag.urls)
+              candidates.push(url.toString())
+            for (const candidate of candidates) {
+              const id = TaskModel.desktopIdOf(candidate) // qmllint disable unqualified
+              if (id !== "")
+                return id
+            }
+            return ""
+          }
+
+          // A tray icon of the efficient mode dragged.
+          readonly property string trayFormat: "application/x-gxde-dock-tray"
+          function isTray(drag) {
+            return !dockMetrics.fashion && drag.formats.indexOf(trayFormat) >= 0
+          }
+
+          onEntered: (drag) => {
+            drag.accepted = isTray(drag)
+                || (drag.source === null && desktopIdOf(drag) !== "")
+          }
+          onPositionChanged: (drag) => {
+            if (isTray(drag))
+              efficientTray.dragMoved(mapToGlobal(drag.x, drag.y))
+          }
+          onExited: efficientTray.dragOver = false
+          onDropped: (drop) => {
+            if (isTray(drop)) {
+              efficientTray.dropped(mapToGlobal(drop.x, drop.y))
+              drop.acceptProposedAction()
+              return
+            }
+            const id = desktopIdOf(drop)
+            if (id === "")
+              return
+            const pos = mapToGlobal(drop.x, drop.y)
+            TaskModel.dockAt(id, root.dockedRowAt(pos)) // qmllint disable unqualified
             drop.acceptProposedAction()
-            return
           }
-          const id = desktopIdOf(drop)
-          if (id === "")
-            return
-          const pos = mapToGlobal(drop.x, drop.y)
-          TaskModel.dockAt(id, root.dockedRowAt(pos)) // qmllint disable unqualified
-          drop.acceptProposedAction()
         }
-      }
 
-      // Efficient mode: the launcher and the apps from the start of the
-      // edge, the rest at its end.
-      DockLine {
-        visible: !dockMetrics.fashion
-        vertical: root.vertical
-        x: root.vertical ? Math.round((parent.width - width) / 2) : dockMetrics.panelMargin
-        y: root.vertical ? dockMetrics.panelMargin : Math.round((parent.height - height) / 2)
+        // Efficient mode: the launcher and the apps from the start of the
+        // edge, the rest at its end.
+        DockLine {
+          visible: !dockMetrics.fashion
+          vertical: root.vertical
+          x: root.vertical ? Math.round((parent.width - width) / 2) : dockMetrics.panelMargin
+          y: root.vertical ? dockMetrics.panelMargin : Math.round((parent.height - height) / 2)
 
-        LauncherItem { metrics: dockMetrics }
-        Repeater {
-          id: efficientApps
-          model: dockMetrics.fashion ? null : TaskModel // qmllint disable unqualified
-          delegate: appDelegate
+          LauncherItem { metrics: dockMetrics }
+          Repeater {
+            id: efficientApps
+            model: dockMetrics.fashion ? null : TaskModel // qmllint disable unqualified
+            delegate: appDelegate
+          }
         }
-      }
 
-      DockLine {
-        visible: !dockMetrics.fashion
-        vertical: root.vertical
-        x: root.vertical ? Math.round((parent.width - width) / 2) : parent.width - width
-        y: root.vertical ? parent.height - height : Math.round((parent.height - height) / 2)
+        DockLine {
+          visible: !dockMetrics.fashion
+          vertical: root.vertical
+          x: root.vertical ? Math.round((parent.width - width) / 2) : parent.width - width
+          y: root.vertical ? parent.height - height : Math.round((parent.height - height) / 2)
 
-        TrayArea {
-          id: efficientTray
-          metrics: dockMetrics
+          TrayArea {
+            id: efficientTray
+            metrics: dockMetrics
+          }
+          StatusArea { metrics: dockMetrics }
+          PluginArea { metrics: dockMetrics }
+          DateTimeItem {
+            visible: dockMetrics.pluginOn("datetime")
+            metrics: dockMetrics
+          }
+          ShowDesktopItem { metrics: dockMetrics }
         }
-        StatusArea { metrics: dockMetrics }
-        PluginArea { metrics: dockMetrics }
-        DateTimeItem {
-          visible: dockMetrics.pluginOn("datetime")
-          metrics: dockMetrics
-        }
-        ShowDesktopItem { metrics: dockMetrics }
-      }
 
-      // Fashion mode, in the middle of the panel.
-      DockLine {
-        id: fashionRow
-        visible: dockMetrics.fashion
-        vertical: root.vertical
-        x: root.vertical ? Math.round((parent.width - width) / 2)
-                         : root.panelStart + Math.round((root.panelLength - implicitWidth) / 2)
-        y: root.vertical ? root.panelStart + Math.round((root.panelLength - implicitHeight) / 2)
-                         : Math.round((parent.height - height) / 2)
+        // Fashion mode, in the middle of the panel.
+        DockLine {
+          id: fashionRow
+          visible: dockMetrics.fashion
+          vertical: root.vertical
+          x: root.vertical ? Math.round((parent.width - width) / 2)
+                           : root.panelStart + Math.round((root.panelLength - implicitWidth) / 2)
+          y: root.vertical ? root.panelStart + Math.round((root.panelLength - implicitHeight) / 2)
+                           : Math.round((parent.height - height) / 2)
 
-        LauncherItem { metrics: dockMetrics }
-        Repeater {
-          id: fashionApps
-          model: dockMetrics.fashion ? TaskModel : null // qmllint disable unqualified
-          delegate: appDelegate
-        }
-        FashionTray { metrics: dockMetrics }
-        DateTimeItem {
-          visible: dockMetrics.pluginOn("datetime")
-          metrics: dockMetrics
-        }
-        PluginArea { metrics: dockMetrics }
-        TrashItem {
-          visible: dockMetrics.pluginOn("trash")
-          metrics: dockMetrics
+          LauncherItem { metrics: dockMetrics }
+          Repeater {
+            id: fashionApps
+            model: dockMetrics.fashion ? TaskModel : null // qmllint disable unqualified
+            delegate: appDelegate
+          }
+          FashionTray { metrics: dockMetrics }
+          DateTimeItem {
+            visible: dockMetrics.pluginOn("datetime")
+            metrics: dockMetrics
+          }
+          PluginArea { metrics: dockMetrics }
+          TrashItem {
+            visible: dockMetrics.pluginOn("trash")
+            metrics: dockMetrics
+          }
         }
       }
     }
