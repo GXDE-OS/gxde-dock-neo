@@ -123,7 +123,6 @@ Please read the build instructions:
 * For Arch-based distros: **[Arch Build Instructions](./docs/build_instructions/Arch.en.md)**.
 * For Debian-based distros: **[Debian Build Instructions](./docs/build_instructions/Debian.en.md)**.
   * **[Post Installation Manual for Running Husky Panel on GXDE](./docs/build_instructions/GXDE_Post_Install.en.md)**
-* For Fedora: **[Fedora Build Instructions](./docs/build_instructions/Fedora.en.md)**.
 
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

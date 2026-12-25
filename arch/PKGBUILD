@@ -1,11 +1,11 @@
-# Maintainer: MarcusPy827 <https://github.com/MarcusPy827>
+# Maintainer: CharOfString <root@charofstring.cc>
 
-pkgname=husky-panel
-pkgver=1.0.1
+pkgname=gxde-dock-neo
+pkgver=1.0.2
 pkgrel=1
-pkgdesc="A monolithic bar for Linux desktop"
+pkgdesc="GXDE dock, rewritten in Qt 6 and QML"
 arch=('x86_64' 'aarch64')
-url="https://github.com/MarcusPy827/Husky-Panel"
+url="https://github.com/GXDE-OS/gxde-dock-neo"
 license=('GPL-3.0-only')
 depends=(
     'qt6-base'
@@ -19,6 +19,9 @@ depends=(
     'libxcb'
     'gxtk7'
 )
+provides=('gxde-dock')
+conflicts=('gxde-dock' 'gxde-dock-git')
+replaces=('gxde-dock' 'gxde-dock-git')
 makedepends=(
     'cmake'
     'extra-cmake-modules'

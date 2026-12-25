@@ -1,3 +1,9 @@
+gxde-dock-neo (1.0.2-1) stable; urgency=medium
+
+  * Renamed the package to gxde-dock-neo.
+
+ -- CharOfString <root@charofstring.cc>  Fri, 25 Dec 2026 03:13:28 -0600
+
 husky-panel (1.0.1-1) stable; urgency=high
   * Fixed the issue that caused crash by module `Chameleon` is NOT found on some GXDE installations.
   * Added *Post Installation Manual for Running Husky Panel on GXDE*

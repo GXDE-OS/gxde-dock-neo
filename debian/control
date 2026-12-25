@@ -1,7 +1,7 @@
-Source: husky-panel
+Source: gxde-dock-neo
 Section: utils
 Priority: optional
-Maintainer: MarcusPy827 <marcus.peng.2005@gmail.com>
+Maintainer: CharOfString <root@charofstring.cc>
 Build-Depends: debhelper-compat (= 13),
  cmake,
  build-essential,
@@ -27,10 +27,10 @@ Build-Depends: debhelper-compat (= 13),
  libxcb-shape0-dev,
  libxcb-xfixes0-dev
 Standards-Version: 4.6.2
-Homepage: https://github.com/MarcusPy827/Husky-Panel
+Homepage: https://github.com/GXDE-OS/gxde-dock-neo
 Rules-Requires-Root: no
 
-Package: husky-panel
+Package: gxde-dock-neo
 Architecture: any
 Depends: ${shlibs:Depends},
  ${misc:Depends},
@@ -43,7 +43,7 @@ Depends: ${shlibs:Depends},
  qml6-module-qtquick-window,
  libkf6service-bin
 Recommends: gnome-menus
-Description: A monolithic bar for Linux desktop
- HuskyPanel is a shell bar panel for Linux Wayland sessions, built with Qt 6
- and QML to deliver a Material Design 3 styled UI. Currently targeting KDE
- Plasma 6 / KWin.
+Provides: gxde-dock
+Conflicts: gxde-dock
+Replaces: gxde-dock
+Description: GXDE dock, rewritten in Qt 6 and QML.

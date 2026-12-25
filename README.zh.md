@@ -119,7 +119,6 @@ VERSION 1.0.0
 * 对于基于Archlinux的发行版: **[在基于Arch的发行版上构建](./docs/build_instructions/Arch.zh.md)**.
 * 对于基于Debian的发行版: **[在基于Debian的发行版上构建](./docs/build_instructions/Debian.zh.md)**.
   * **[在GXDE上安装HuskyPanel后需要做的事](./docs/build_instructions/GXDE_Post_Install.zh.md)**
-* 对于Fedora: **[在基于Fedora上构建](./docs/build_instructions/Fedora.zh.md)**.
 
 <p align="right">(<a href="#readme-top">返回顶部</a>)</p>
 
