@@ -248,7 +248,7 @@ Window {
       { name: "sys_monitor", title: qsTr("Monitor"), installed: true },
       { name: "shutdown", title: qsTr("Power"), installed: true },
       { name: "permission-monitor", title: qsTr("Permission Monitor"), installed: true },
-      { name: "onboard", title: qsTr("Virtual Keyboard"), installed: has("onboard") },
+      { name: "onboard", title: qsTr("Virtual Keyboard"), installed: has("onboard") || has("kylin-virtual-keyboard") },
       { name: "notify", title: qsTr("Notify"), installed: true },
       { name: "grand-search", title: qsTr("Grand Search"), installed: has("dde-grand-search") },
       { name: "datetime", title: qsTr("Datetime"), installed: true },

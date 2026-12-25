@@ -17,7 +17,10 @@ DockLine {
   // qmllint disable unqualified
 
   // What the plugins start, looked for once.
-  readonly property bool hasOnboard: DockActions.hasProgram("onboard")
+  // The on-screen keyboard: Kylin's on Fcitx 5 where it is installed, as in
+  // the original, or else Onboard.
+  readonly property bool fcitxKeyboard: DockActions.fcitxKeyboard()
+  readonly property bool hasOnboard: fcitxKeyboard || DockActions.hasProgram("onboard")
   readonly property bool hasSystemMonitor:
     DockActions.hasProgram("deepin-system-monitor-plugin-popup")
   readonly property bool hasGrandSearch: DockActions.hasProgram("dde-grand-search")
@@ -135,7 +138,9 @@ DockLine {
       id: onboardMenu
       onOpened: root.metrics.menuOpen = true
       onClosed: root.metrics.menuOpen = false
+      // Kylin's keyboard has no settings of its own here.
       DockMenuItem {
+        enabled: !root.fcitxKeyboard
         text: qsTr("Settings")
         onTriggered: DockActions.launch("onboard-settings")
       }

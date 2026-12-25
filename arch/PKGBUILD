@@ -19,9 +19,16 @@ depends=(
     'libxcb'
     'gxtk7'
 )
-provides=('gxde-dock')
-conflicts=('gxde-dock' 'gxde-dock-git')
-replaces=('gxde-dock' 'gxde-dock-git')
+optdepends=(
+    'kylin-virtual-keyboard: on-screen keyboard'
+    'onboard: on-screen keyboard'
+)
+
+provides=('gxde-dock' 'gxde-dock-onboard-plugin')
+conflicts=('gxde-dock' 'gxde-dock-git'
+           'gxde-dock-onboard-plugin' 'gxde-dock-onboard-plugin-git')
+replaces=('gxde-dock' 'gxde-dock-git'
+          'gxde-dock-onboard-plugin' 'gxde-dock-onboard-plugin-git')
 makedepends=(
     'cmake'
     'extra-cmake-modules'

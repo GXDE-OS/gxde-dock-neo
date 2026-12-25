@@ -42,8 +42,12 @@ Depends: ${shlibs:Depends},
  qml6-module-qtquick-templates,
  qml6-module-qtquick-window,
  libkf6service-bin
-Recommends: gnome-menus
-Provides: gxde-dock
-Conflicts: gxde-dock
-Replaces: gxde-dock
+Recommends: gnome-menus,
+ onboard | kylin-virtual-keyboard
+Provides: gxde-dock,
+ gxde-dock-onboard-plugin
+Conflicts: gxde-dock,
+ gxde-dock-onboard-plugin
+Replaces: gxde-dock,
+ gxde-dock-onboard-plugin
 Description: GXDE dock, rewritten in Qt 6 and QML.

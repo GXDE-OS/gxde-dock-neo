@@ -52,6 +52,9 @@ class DockActions : public QObject {
   /// Locks the screen.
   Q_INVOKABLE void lockScreen();
 
+  /// Whether the on-screen keyboard is Kylin's, on Fcitx 5, rather than
+  /// Onboard: where it is installed it is the one the original dock shows.
+  Q_INVOKABLE bool fcitxKeyboard() const;
   /// Shows or hides the on-screen keyboard.
   Q_INVOKABLE void toggleOnboard();
   /// Shows or hides the grand search window.
