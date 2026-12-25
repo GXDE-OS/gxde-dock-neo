@@ -4,9 +4,9 @@ import QtQuick
 import QtQuick.Controls.Gxde as Gx
 
 // One app on the dock. Efficient mode marks running and active apps with a
-// tinted cell, fashion mode with a bar under the icon. Hovering a running
-// app previews its windows; dragging it moves it along the dock, or off the
-// dock when dropped well above it.
+// tinted cell, fashion mode with a bar between the icon and the screen
+// edge. Hovering a running app previews its windows; dragging it moves it
+// along the dock, or off the dock when dropped well away from it.
 Item {
   id: root
 
@@ -25,6 +25,8 @@ Item {
   required property bool attention
   required property bool launching
   required property var windows
+  // One of the app's windows on its own, as "Window Split" shows them.
+  required property bool split
 
   readonly property bool running: windowCount > 0
   readonly property bool dragged: metrics.draggedKey === key
@@ -50,23 +52,26 @@ Item {
          : root.attention ? root.metrics.attentionFill
          : root.metrics.runningFill
 
+    // Along the side on the screen edge.
     Rectangle {
       visible: root.active
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.bottom: parent.bottom
-      height: root.metrics.activeLineWidth
+      x: root.metrics.position === "right" ? parent.width - width : 0
+      y: root.metrics.position === "bottom" ? parent.height - height : 0
+      width: root.metrics.vertical ? root.metrics.activeLineWidth : parent.width
+      height: root.metrics.vertical ? parent.height : root.metrics.activeLineWidth
       color: root.metrics.accent
     }
   }
 
-  // Fashion mode indicator.
+  // Fashion mode indicator, 1px off the screen edge.
   RunningIndicator {
     visible: root.metrics.fashion && root.running && !root.dragged
     active: root.active
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.bottom: parent.bottom
-    anchors.bottomMargin: 1
+    vertical: root.metrics.vertical
+    x: !root.metrics.vertical ? Math.round((parent.width - width) / 2)
+     : root.metrics.position === "left" ? 1 : parent.width - width - 1
+    y: root.metrics.vertical ? Math.round((parent.height - height) / 2)
+     : root.metrics.position === "top" ? 1 : parent.height - height - 1
   }
 
   DockIcon {
@@ -123,22 +128,23 @@ Item {
     tipText: root.running ? "" : root.name
 
     onLeftClicked: {
-      preview.hidePopup()
+      root.hidePreview()
       root.taskModel.activate(root.index)
     }
     onMiddleClicked: root.taskModel.launch(root.index)
     onRightClicked: {
-      preview.hidePopup()
-      menu.openAt(area, area.mouseX, area.mouseY)
+      root.hidePreview()
+      menu.loadActions()
+      menu.openBeside(root)
     }
     onHoverHeld: {
       if (root.running)
-        preview.showPopup()
+        root.showPreview()
     }
 
     onPressed: (mouse) => {
       pressPos = Qt.point(mouse.x, mouse.y)
-      preview.hidePopup()
+      root.hidePreview()
     }
     onPositionChanged: (mouse) => {
       const global = mapToGlobal(mouse.x, mouse.y)
@@ -150,7 +156,8 @@ Item {
         return
       const distance = Math.abs(mouse.x - pressPos.x)
                        + Math.abs(mouse.y - pressPos.y)
-      if (distance > root.metrics.dragThreshold) {
+      // A split window's item stays where its app is, as in the original.
+      if (distance > root.metrics.dragThreshold && !root.split) {
         dragging = true
         suppressClick = true
         root.dragStarted(global)
@@ -170,34 +177,68 @@ Item {
     }
   }
 
-  WindowPreview {
-    id: preview
-    metrics: root.metrics
-    target: root
-    windows: root.windows
-    showPictures: root.taskModel.canPreview
-    onActivateWindow: (id) => {
-      hidePopup()
-      root.taskModel.activateWindow(id)
+  // Turning the wheel on a running app lays out its windows, as the
+  // original does; a turn sends many steps, so one request goes per turn.
+  property real presentedAt: 0
+  WheelHandler {
+    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+    onWheel: (event) => {
+      if (!root.running || Math.abs(event.angleDelta.y) <= 20)
+        return
+      const now = Date.now()
+      if (now - root.presentedAt < 500)
+        return
+      root.presentedAt = now
+      root.hidePreview()
+      if (!root.taskModel.presentWindows(root.index))
+        root.showPreview()
     }
-    onCloseWindow: (id) => root.taskModel.closeWindow(id)
+  }
+
+  // The preview's window is made the first time it shows, as the tip's is.
+  property WindowPreview preview: null
+
+  function showPreview() {
+    if (!preview)
+      preview = previewComponent.createObject(root)
+    preview.showPopup()
+  }
+
+  function hidePreview() {
+    if (preview)
+      preview.hidePopup()
+  }
+
+  Component {
+    id: previewComponent
+    WindowPreview {
+      metrics: root.metrics
+      target: root
+      windows: root.windows
+      showPictures: root.taskModel.canPreview
+      onActivateWindow: (id) => {
+        hidePopup()
+        root.taskModel.activateWindow(id)
+      }
+      onCloseWindow: (id) => root.taskModel.closeWindow(id)
+    }
   }
 
   // A preview stays while the pointer is on the item or on the preview, and
   // a moment after, so the pointer can cross the gap between them.
-  readonly property bool previewHeld: area.containsMouse || preview.hovered
+  readonly property bool previewHeld: area.containsMouse || (preview !== null && preview.hovered)
   onPreviewHeldChanged: {
     if (previewHeld)
       previewHideTimer.stop()
-    else if (preview.visible)
+    else if (preview && preview.visible)
       previewHideTimer.restart()
   }
-  onRunningChanged: if (!running) preview.hidePopup()
+  onRunningChanged: if (!running) hidePreview()
 
   Timer {
     id: previewHideTimer
     interval: root.metrics.previewHideDelay
-    onTriggered: preview.hidePopup()
+    onTriggered: root.hidePreview()
   }
 
   // Files dropped on the app open with it. While they are dragged over a
@@ -209,7 +250,7 @@ Item {
                     && root.taskModel.desktopIdOf(drag.urls[0]) !== ""
       drag.accepted = drag.hasUrls && !isApp && drag.source === null
       if (drag.accepted && root.running)
-        preview.showPopup()
+        root.showPreview()
     }
     onDropped: (drop) => {
       const urls = []
@@ -220,19 +261,56 @@ Item {
     }
   }
 
+  // The original's menu: start or open the app, the actions its desktop
+  // file offers, docking, and for a running app its windows.
   DockMenu {
     id: menu
+
+    look: AppMenuLook
+    property var actions: []
+
+    // Before openAt, which measures the items to open the menu upwards.
+    function loadActions() {
+      const actions = root.taskModel.actionsOf(root.index)
+      if (JSON.stringify(actions) !== JSON.stringify(menu.actions))
+        menu.actions = actions
+    }
+
     onOpened: root.metrics.menuOpen = true
     onClosed: root.metrics.menuOpen = false
 
     DockMenuItem {
-      text: root.running ? qsTr("Open new window") : qsTr("Open")
+      text: root.running ? qsTr("Open") : qsTr("Launch")
       onTriggered: root.taskModel.launch(root.index)
     }
-    DockMenuSeparator {}
+    Instantiator {
+      model: menu.actions
+      delegate: DockMenuItem {
+        required property var modelData
+        text: modelData.name
+        onTriggered: root.taskModel.launchAction(root.index, modelData.id)
+      }
+      onObjectAdded: (index, object) => menu.insertItem(1 + index, object)
+      onObjectRemoved: (index, object) => menu.removeItem(object)
+    }
     DockMenuItem {
-      text: root.docked ? qsTr("Undock") : qsTr("Dock")
+      text: root.docked ? qsTr("Remove from dock") : qsTr("Keep in dock")
       onTriggered: root.taskModel.setDocked(root.index, !root.docked)
+    }
+    DockMenuItem {
+      text: qsTr("All Windows")
+      visible: root.running
+      height: root.running ? implicitHeight : 0
+      onTriggered: {
+        if (!root.taskModel.presentWindows(root.index))
+          root.showPreview()
+      }
+    }
+    DockMenuItem {
+      text: qsTr("Force Quit")
+      visible: root.running
+      height: root.running ? implicitHeight : 0
+      onTriggered: root.taskModel.forceQuit(root.index)
     }
     DockMenuItem {
       text: qsTr("Close All")

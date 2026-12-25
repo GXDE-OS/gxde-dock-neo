@@ -119,6 +119,32 @@ void DockActions::launch(const QString& program,
   }
 }
 
+QString DockActions::systemMonitorProgram() const {
+  for (const char* program : {"/usr/bin/gxde-system-monitor",
+                              "/usr/bin/deepin-system-monitor"}) {
+    if (QFile::exists(QLatin1String(program))) {
+      return QLatin1String(program);
+    }
+  }
+  return {};
+}
+
+void DockActions::startSystemMonitor() {
+  const QString program = systemMonitorProgram();
+  if (program.isEmpty()) {
+    return;
+  }
+  QProcess process;
+  QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+  env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("dxcb;xcb"));
+  env.insert(QStringLiteral("QT_QPA_PLATFORMTHEME"), QStringLiteral("deepin"));
+  process.setProcessEnvironment(env);
+  process.setProgram(program);
+  if (!process.startDetached()) {
+    LOG(WARNING) << "Could not start " << program.toStdString();
+  }
+}
+
 bool DockActions::hasSwap() const {
   // The first line of the list is its header.
   QFile swaps(QStringLiteral("/proc/swaps"));

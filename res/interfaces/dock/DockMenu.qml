@@ -5,18 +5,21 @@ import QtQuick.Effects
 import QtQuick.Templates as T
 import QtQuick.Controls.Gxde as Gx
 
-// The dock's menu, in the look MenuLook gives: a panel with a shadow, and one
+// The dock's menu, in the look its `look` gives: a panel with a shadow, and one
 // highlight for the hovered item.
 T.Menu {
   id: control
 
+  // MenuLook, or AppMenuLook for an app item's menu.
+  property MenuLookBase look: MenuLook
+
   readonly property bool wayland: Qt.platform.pluginName.startsWith("wayland")
-  readonly property int radius: MenuLook.radius
+  readonly property int radius: control.look.radius
   // Room for a shadow around the panel, on X11 only. On Wayland the panel
   // fills the window: the compositor places and flips popups by their
   // windows, and room around the panel would end up between a menu and its
   // submenu.
-  readonly property int shadowMargin: MenuLook.shadowMargin(wayland)
+  readonly property int shadowMargin: control.look.shadowMargin(wayland)
   property bool blurBehind: false
   // Whether any item shows an icon, or can be checked: all texts then
   // start after them.
@@ -44,8 +47,8 @@ T.Menu {
 
   leftPadding: 0
   rightPadding: 0
-  topPadding: MenuLook.verticalPadding
-  bottomPadding: MenuLook.verticalPadding
+  topPadding: control.look.verticalPadding
+  bottomPadding: control.look.verticalPadding
   margins: 0
   overlap: 0
   popupType: T.Popup.Window
@@ -64,28 +67,71 @@ T.Menu {
   }
   property bool placeOnOpen: false
 
-  // Opens the menu at a point of an item, going up from there: the dock
-  // sits at the bottom of the screen.
-  function openAt(item, x, y) {
-    // Items count as hidden until the menu shows; a hidden one is 0 high.
+  // The menu's panel, as it will show: items count as hidden until the
+  // menu shows, and a hidden one is 0 high.
+  function measure() {
+    let width = look.minimumWidth
     let height = topPadding + bottomPadding
     for (let i = 0; i < count; ++i) {
       const entry = itemAt(i)
-      if (entry)
+      if (entry) {
+        width = Math.max(width, entry.implicitWidth)
         height += entry.height
+      }
     }
+    return Qt.size(width + leftPadding + rightPadding, height)
+  }
+
+  // Opens the menu with its panel's top left corner at a global point,
+  // kept on the screen.
+  function openAtGlobal(item, left, top, size) {
+    const screen = DockWindow.screenGeometry // qmllint disable unqualified
+    left = Math.max(screen.x, Math.min(left, screen.x + screen.width - size.width))
+    top = Math.max(screen.y, Math.min(top, screen.y + screen.height - size.height))
+    const corner = item.mapToGlobal(0, 0)
     anchorPoint.parent = item
-    anchorPoint.x = x
-    anchorPoint.y = y - height
+    anchorPoint.x = Math.round(left - corner.x)
+    anchorPoint.y = Math.round(top - corner.y)
     placeOnOpen = !wayland
     popup(anchorPoint, 0, 0)
+  }
+
+  // Opens the menu at a point of an item, going from there away from the
+  // screen edge the dock is on.
+  function openAt(item, x, y) {
+    const size = measure()
+    const point = item.mapToGlobal(x, y)
+    const edge = DockWindow.position // qmllint disable unqualified
+    openAtGlobal(item, edge === "right" ? point.x - size.width : point.x,
+                 edge === "bottom" ? point.y - size.height : point.y, size)
+  }
+
+  // Opens the menu beside an item, off the side away from the screen edge
+  // and centred on it, as the original opens an app's menu.
+  function openBeside(item) {
+    const size = measure()
+    const corner = item.mapToGlobal(0, 0)
+    const centre = item.mapToGlobal(item.width / 2, item.height / 2)
+    switch (DockWindow.position) { // qmllint disable unqualified
+    case "top":
+      openAtGlobal(item, centre.x - size.width / 2, corner.y + item.height, size)
+      break
+    case "left":
+      openAtGlobal(item, corner.x + item.width, centre.y - size.height / 2, size)
+      break
+    case "right":
+      openAtGlobal(item, corner.x - size.width, centre.y - size.height / 2, size)
+      break
+    default:
+      openAtGlobal(item, centre.x - size.width / 2, corner.y - size.height, size)
+    }
   }
 
   function updateBlur() {
     const window = background.Window.window
     if (!opened || !window || (parent && window === parent.Window.window))
       return
-    blurBehind = MenuLook.blur && Gx.WindowEffects.isBlurSupported()
+    blurBehind = control.look.blur && Gx.WindowEffects.isBlurSupported()
     if (blurBehind)
       Gx.WindowEffects.setBlurBehind(window, panel.mapToItem(null, 0, 0, panel.width, panel.height),
                                      radius)
@@ -170,20 +216,20 @@ T.Menu {
       property bool placed: false
 
       z: -1
-      x: MenuLook.highlightInset
-      width: list.width - 2 * MenuLook.highlightInset
+      x: control.look.highlightInset
+      width: list.width - 2 * control.look.highlightInset
       height: target ? target.height : 0
-      radius: MenuLook.highlightRadius
+      radius: control.look.highlightRadius
       // A highlight close to a rounded corner of the panel follows it.
-      readonly property real cornerRadius: control.radius - MenuLook.highlightInset
-      readonly property real topGap: control.topPadding + y - list.contentY - MenuLook.highlightInset
+      readonly property real cornerRadius: control.radius - control.look.highlightInset
+      readonly property real topGap: control.topPadding + y - list.contentY - control.look.highlightInset
       readonly property real bottomGap: control.height - control.topPadding - y + list.contentY
-                                        - height - MenuLook.highlightInset
+                                        - height - control.look.highlightInset
       topLeftRadius: Math.max(radius, cornerRadius - topGap)
       topRightRadius: topLeftRadius
       bottomLeftRadius: Math.max(radius, cornerRadius - bottomGap)
       bottomRightRadius: bottomLeftRadius
-      color: MenuLook.highlightColor
+      color: control.look.highlightColor
       visible: target !== null
 
       onTargetChanged: {
@@ -191,7 +237,7 @@ T.Menu {
           return
         // The first highlight of a showing appears in place; later ones
         // slide there from the last, also across a disabled item.
-        if (!placed || !MenuLook.highlightSlides)
+        if (!placed || !control.look.highlightSlides)
           slide.enabled = false
         y = target.y
         slide.enabled = true
@@ -206,7 +252,7 @@ T.Menu {
   }
 
   background: Item {
-    implicitWidth: MenuLook.minimumWidth + 2 * control.shadowMargin
+    implicitWidth: control.look.minimumWidth + 2 * control.shadowMargin
     implicitHeight: 20 + 2 * control.shadowMargin
 
     // The shadow only outside the panel, which is see-through over a blur.
@@ -220,9 +266,9 @@ T.Menu {
         anchors.fill: parent
         anchors.margins: control.shadowMargin
         radius: control.radius
-        offset.y: MenuLook.shadowOffset
-        blur: MenuLook.shadowBlur
-        color: MenuLook.shadowColor
+        offset.y: control.look.shadowOffset
+        blur: control.look.shadowBlur
+        color: control.look.shadowColor
       }
     }
 
@@ -254,9 +300,9 @@ T.Menu {
       anchors.fill: parent
       anchors.margins: control.shadowMargin
       radius: control.radius
-      color: MenuLook.panelColor(control.blurBehind)
+      color: control.look.panelColor(control.blurBehind)
       border.width: 1
-      border.color: MenuLook.borderColor
+      border.color: control.look.borderColor
     }
   }
 

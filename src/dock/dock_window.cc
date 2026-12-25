@@ -2,7 +2,9 @@
 
 #include "src/dock/dock_window.h"
 
+#include <xcb/shape.h>
 #include <xcb/xcb.h>
+#include <xcb/xfixes.h>
 
 #include <cstdlib>
 #include <cstring>
@@ -10,6 +12,7 @@
 #include <QGuiApplication>
 #include <QQuickWindow>
 #include <QScreen>
+#include <QStringList>
 
 #include "absl/log/log.h"
 
@@ -31,6 +34,15 @@ xcb_atom_t Atom(xcb_connection_t* conn, const char* name) {
   return atom;
 }
 
+xcb_connection_t* X11Connection() {
+  auto* x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
+  return x11 != nullptr ? x11->connection() : nullptr;
+}
+
+xcb_window_t RootWindow(xcb_connection_t* conn) {
+  return xcb_setup_roots_iterator(xcb_get_setup(conn)).data->root;
+}
+
 }  // namespace
 
 DockWindow::DockWindow(QObject* parent)
@@ -39,6 +51,64 @@ DockWindow::DockWindow(QObject* parent)
   TrackPrimaryScreen();
   connect(qGuiApp, &QGuiApplication::primaryScreenChanged, this,
     &DockWindow::TrackPrimaryScreen);
+  if (x11_) {
+    WatchCompositor();
+  }
+}
+
+void DockWindow::WatchCompositor() {
+  xcb_connection_t* conn = X11Connection();
+  if (conn == nullptr) {
+    return;
+  }
+  cm_selection_ = Atom(conn, "_NET_WM_CM_S0");
+  const xcb_query_extension_reply_t* xfixes =
+    xcb_get_extension_data(conn, &xcb_xfixes_id);
+  if (xfixes != nullptr && xfixes->present) {
+    std::free(xcb_xfixes_query_version_reply(conn,
+      xcb_xfixes_query_version(conn, XCB_XFIXES_MAJOR_VERSION,
+        XCB_XFIXES_MINOR_VERSION), nullptr));
+    xfixes_event_base_ = xfixes->first_event;
+    xcb_xfixes_select_selection_input(conn, RootWindow(conn), cm_selection_,
+      XCB_XFIXES_SELECTION_EVENT_MASK_SET_SELECTION_OWNER
+      | XCB_XFIXES_SELECTION_EVENT_MASK_SELECTION_WINDOW_DESTROY
+      | XCB_XFIXES_SELECTION_EVENT_MASK_SELECTION_CLIENT_CLOSE);
+    xcb_flush(conn);
+    qGuiApp->installNativeEventFilter(this);
+  }
+  UpdateComposited();
+}
+
+void DockWindow::UpdateComposited() {
+  xcb_connection_t* conn = X11Connection();
+  if (conn == nullptr) {
+    return;
+  }
+  xcb_get_selection_owner_reply_t* reply = xcb_get_selection_owner_reply(conn,
+    xcb_get_selection_owner(conn, cm_selection_), nullptr);
+  const bool composited = reply != nullptr && reply->owner != XCB_NONE;
+  std::free(reply);
+  if (composited != composited_) {
+    composited_ = composited;
+    emit CompositedChanged();
+  }
+}
+
+bool DockWindow::nativeEventFilter(const QByteArray& event_type,
+                                   void* message, qintptr* /*result*/) {
+  if (xfixes_event_base_ == 0 || event_type != "xcb_generic_event_t") {
+    return false;
+  }
+  const auto* event = static_cast<xcb_generic_event_t*>(message);
+  if ((event->response_type & ~0x80)
+      == xfixes_event_base_ + XCB_XFIXES_SELECTION_NOTIFY) {
+    const auto* notify =
+      reinterpret_cast<const xcb_xfixes_selection_notify_event_t*>(event);
+    if (notify->selection == cm_selection_) {
+      UpdateComposited();
+    }
+  }
+  return false;
 }
 
 void DockWindow::attach(QQuickWindow* window) {
@@ -110,41 +180,139 @@ void DockWindow::setWindowRect(QWindow* window, const QRect& rect) {
   if (window->mask() != mask) window->setMask(mask);
 }
 
-void DockWindow::setPanelRect(const QRect& rect) {
+void DockWindow::setPanelRect(const QRect& input, const QRect& shown) {
   if (window_ == nullptr) {
     return;
   }
+  const QRect whole(QPoint(), window_->size());
+  // On Wayland the mask is the input region only, and the shadow outside
+  // it still shows. On X11 it is the window's shape, input and drawing
+  // both, so there it is what shows, and the input is narrowed after.
+  const QRect masked = x11_ ? shown : input;
   // The whole window needs no mask.
-  const QRegion mask = rect.contains(QRect(QPoint(), window_->size()))
-    ? QRegion() : QRegion(rect);
+  const QRegion mask = masked.contains(whole) ? QRegion() : QRegion(masked);
   if (window_->mask() != mask) {
     window_->setMask(mask);
   }
+  if (x11_) {
+    SetInputShape(input.contains(whole) ? QRect() : input);
+  }
+}
+
+void DockWindow::SetInputShape(const QRect& rect) {
+  xcb_connection_t* conn = X11Connection();
+  if (conn == nullptr) {
+    return;
+  }
+  const auto xwin = static_cast<xcb_window_t>(window_->winId());
+  if (rect.isNull()) {
+    // No input shape: the input is the window's shape.
+    xcb_shape_mask(conn, XCB_SHAPE_SO_SET, XCB_SHAPE_SK_INPUT, xwin, 0, 0,
+      XCB_PIXMAP_NONE);
+  } else {
+    const qreal ratio = window_->devicePixelRatio();
+    const xcb_rectangle_t device = {
+      static_cast<int16_t>(qRound(rect.x() * ratio)),
+      static_cast<int16_t>(qRound(rect.y() * ratio)),
+      static_cast<uint16_t>(qRound(rect.width() * ratio)),
+      static_cast<uint16_t>(qRound(rect.height() * ratio))};
+    xcb_shape_rectangles(conn, XCB_SHAPE_SO_SET, XCB_SHAPE_SK_INPUT,
+      XCB_CLIP_ORDERING_UNSORTED, xwin, 0, 0, 1, &device);
+  }
+  xcb_flush(conn);
+}
+
+void DockWindow::SetPosition(const QString& position) {
+  static const QStringList kPositions = {QStringLiteral("top"),
+    QStringLiteral("right"), QStringLiteral("bottom"), QStringLiteral("left")};
+  if (position == position_ || !kPositions.contains(position)) {
+    return;
+  }
+  // Applied by the next place(), which comes with the size for the edge:
+  // placed now, the old size would reserve a whole edge's length on the new
+  // edge for a moment.
+  position_ = position;
+  emit PositionChanged();
+}
+
+void DockWindow::SetReserve(bool reserve) {
+  if (reserve == reserve_) {
+    return;
+  }
+  reserve_ = reserve;
+  emit ReserveChanged();
+  if (!size_.isEmpty()) {
+    place(size_.width(), size_.height());
+  }
+}
+
+void DockWindow::SetShadow(int shadow) {
+  shadow = qMax(0, shadow);
+  if (shadow == shadow_) {
+    return;
+  }
+  // Applied by the next place(), which comes with the size for it.
+  shadow_ = shadow;
+  emit ShadowChanged();
+}
+
+bool DockWindow::Vertical() const {
+  return position_ == QLatin1String("left")
+    || position_ == QLatin1String("right");
+}
+
+QRect DockWindow::Geometry() const {
+  const QRect screen = screen_->geometry();
+  QRect geometry(QPoint(), size_);
+  // Centred along the edge.
+  geometry.moveCenter(screen.center());
+  if (position_ == QLatin1String("top")) {
+    geometry.moveTop(screen.top());
+  } else if (position_ == QLatin1String("left")) {
+    geometry.moveLeft(screen.left());
+  } else if (position_ == QLatin1String("right")) {
+    geometry.moveRight(screen.right());
+  } else {
+    geometry.moveBottom(screen.bottom());
+  }
+  // moveCenter rounds an odd difference the other way from the compositor.
+  if (Vertical()) {
+    geometry.moveTop(screen.y() + (screen.height() - size_.height()) / 2);
+  } else {
+    geometry.moveLeft(screen.x() + (screen.width() - size_.width()) / 2);
+  }
+  return geometry;
 }
 
 void DockWindow::PlaceOnWayland() {
   auto* layer = LayerShellQt::Window::get(window_);
-  // Anchored to the bottom edge only: the compositor centres the surface
-  // horizontally, which is what the fashion mode needs, and a full-width
-  // surface simply fills the edge.
-  layer->setAnchors(LayerShellQt::Window::AnchorBottom);
-  layer->setExclusiveZone(size_.height());
+  // Anchored to its edge only: the compositor centres the surface along
+  // it, which is what the fashion mode needs, and a surface as long as the
+  // edge simply fills it.
+  using LayerShellQt::Window;
+  Window::Anchors anchor = Window::AnchorBottom;
+  if (position_ == QLatin1String("top")) {
+    anchor = Window::AnchorTop;
+  } else if (position_ == QLatin1String("left")) {
+    anchor = Window::AnchorLeft;
+  } else if (position_ == QLatin1String("right")) {
+    anchor = Window::AnchorRight;
+  }
+  layer->setAnchors(anchor);
+  // The shadow is on the side away from the edge, and reserves nothing.
+  layer->setExclusiveZone(!reserve_ ? 0
+    : qMax(0, (Vertical() ? size_.width() : size_.height()) - shadow_));
   layer->setDesiredSize(size_);
 
   // The compositor places the surface, but Qt still believes it is at the
   // top left of the screen and puts popups (tips, menus, previews) relative
-  // to that, so they land on the dock instead of above it. Tell Qt where
+  // to that, so they land on the dock instead of beside it. Tell Qt where
   // the surface really is; the layer shell ignores the position itself.
-  const QRect screen = screen_->geometry();
-  window_->setPosition(screen.x() + (screen.width() - size_.width()) / 2,
-    screen.y() + screen.height() - size_.height());
+  window_->setPosition(Geometry().topLeft());
 }
 
 void DockWindow::PlaceOnX11() {
-  const QRect screen = screen_->geometry();
-  const QRect geometry(screen.x() + (screen.width() - size_.width()) / 2,
-    screen.y() + screen.height() - size_.height(),
-    size_.width(), size_.height());
+  const QRect geometry = Geometry();
   window_->setGeometry(geometry);
 
   auto* x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
@@ -168,25 +336,41 @@ void DockWindow::PlaceOnX11() {
     x11_properties_set_ = true;
   }
 
-  // Struts are in device pixels of the whole X screen.
+  // Struts are in device pixels of the whole X screen, measured from its
+  // edges.
   const qreal ratio = screen_->devicePixelRatio();
   const QRect device(qRound(geometry.x() * ratio), qRound(geometry.y() * ratio),
     qRound(geometry.width() * ratio), qRound(geometry.height() * ratio));
   const xcb_screen_t* root_screen =
     xcb_setup_roots_iterator(xcb_get_setup(conn)).data;
-  const uint32_t bottom = root_screen->height_in_pixels - device.y();
 
-  const uint32_t strut[4] = {0, 0, 0, bottom};
+  // left, right, top, bottom, then the start and end of each along its
+  // edge: left_start_y, left_end_y, right_start_y, right_end_y,
+  // top_start_x, top_end_x, bottom_start_x, bottom_end_x.
+  // The shadow, on the side away from the edge, reserves nothing.
+  const int shadow = qRound(shadow_ * ratio);
+  uint32_t strut_partial[12] = {};
+  if (reserve_) {
+    if (position_ == QLatin1String("top")) {
+      strut_partial[2] = device.bottom() + 1 - shadow;
+      strut_partial[8] = device.left();
+      strut_partial[9] = device.right();
+    } else if (position_ == QLatin1String("left")) {
+      strut_partial[0] = device.right() + 1 - shadow;
+      strut_partial[4] = device.top();
+      strut_partial[5] = device.bottom();
+    } else if (position_ == QLatin1String("right")) {
+      strut_partial[1] = root_screen->width_in_pixels - device.x() - shadow;
+      strut_partial[6] = device.top();
+      strut_partial[7] = device.bottom();
+    } else {
+      strut_partial[3] = root_screen->height_in_pixels - device.y() - shadow;
+      strut_partial[10] = device.left();
+      strut_partial[11] = device.right();
+    }
+  }
   xcb_change_property(conn, XCB_PROP_MODE_REPLACE, xwin,
-    Atom(conn, "_NET_WM_STRUT"), XCB_ATOM_CARDINAL, 32, 4, strut);
-
-  const uint32_t strut_partial[12] = {
-    0, 0, 0, bottom,          // left, right, top, bottom
-    0, 0, 0, 0,               // left and right start/end y
-    0, 0,                     // top start/end x
-    static_cast<uint32_t>(device.left()),
-    static_cast<uint32_t>(device.right()),  // bottom start/end x
-  };
+    Atom(conn, "_NET_WM_STRUT"), XCB_ATOM_CARDINAL, 32, 4, strut_partial);
   xcb_change_property(conn, XCB_PROP_MODE_REPLACE, xwin,
     Atom(conn, "_NET_WM_STRUT_PARTIAL"), XCB_ATOM_CARDINAL, 32, 12,
     strut_partial);

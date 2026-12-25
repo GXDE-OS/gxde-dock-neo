@@ -3,10 +3,13 @@
 #ifndef SRC_DOCK_TASK_MODEL_H_
 #define SRC_DOCK_TASK_MODEL_H_
 
+#include <functional>
+
 #include <QAbstractListModel>
 #include <QHash>
 #include <QList>
 #include <QString>
+#include <QVariant>
 
 #include "src/dock/window_tracker/window_tracker.h"
 
@@ -45,6 +48,7 @@ class TaskModel : public QAbstractListModel {
     /// The entry's windows, oldest first: maps of id, title, active and
     /// attention.
     WindowsRole,
+    SplitRole,
   };
   Q_ENUM(Role)
 
@@ -65,6 +69,19 @@ class TaskModel : public QAbstractListModel {
   Q_INVOKABLE void launch(int row);
   Q_INVOKABLE void closeAll(int row);
   Q_INVOKABLE void setDocked(int row, bool docked);
+  /// The actions the entry's desktop file offers, as in "New Private
+  /// Window": a list of {id, name}.
+  Q_INVOKABLE QVariantList actionsOf(int row) const;
+  Q_INVOKABLE void launchAction(int row, const QString& action);
+  /**
+   * @brief Asks the window manager to lay out the entry's windows.
+   *
+   * @return False when no window manager here can, so that the dock shows
+   *         the windows itself.
+   */
+  Q_INVOKABLE bool presentWindows(int row);
+  /// Kills the processes of the entry's windows.
+  Q_INVOKABLE void forceQuit(int row);
   /// The row of the entry with the key, or -1.
   Q_INVOKABLE int rowOf(const QString& key) const { return RowOfKey(key); }
 
@@ -93,7 +110,8 @@ class TaskModel : public QAbstractListModel {
 
  private:
   struct Entry {
-    QString key;           // Desktop id, or "window:<app id>".
+    QString key;           // The group, or "<group>#<window>" when split.
+    QString group;         // Desktop id, or "window:<app id>".
     QString desktop_id;    // Empty when no desktop file matched.
     QString name;
     QString icon_name;
@@ -114,10 +132,27 @@ class TaskModel : public QAbstractListModel {
   /// others, so an app that comes back is docked again.
   QStringList InstalledDockedApps() const;
   int RowOfKey(const QString& key) const;
+  /// The first and last rows of an app's entries: several when its windows
+  /// are split. -1 when it has none.
+  int FirstRowOfGroup(const QString& group) const;
+  int LastRowOfGroup(const QString& group) const;
+  static QString SplitKey(const QString& group, WindowId id);
   int RowOfWindow(WindowId id) const;
   void EmitRowChanged(int row);
   void RemoveRowIfIdle(int row);
-  void StartApp(int row, GList* uris = nullptr);
+  void StartApp(int row, GList* uris = nullptr, const QString& action = {});
+  /// The application ids the entry's windows carry.
+  QStringList AppIdsOf(int row) const;
+  /**
+   * @brief Asks flakewm for the uuids and processes of the windows whose
+   *        application id is one of app_ids.
+   *
+   * @details A Wayland client gets neither from the toplevel protocols.
+   *          Calls back only when the answer comes.
+   */
+  void QueryCompositorWindows(const QStringList& app_ids,
+      std::function<void(const QStringList& uuids,
+                         const QList<quint32>& pids)> then);
 
   void OnWindowUpdated(const WindowInfo& info);
   void OnWindowRemoved(WindowId id);

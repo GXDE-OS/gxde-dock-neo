@@ -20,6 +20,8 @@
         <file>interfaces/dock/DockMetrics.qml</file>
         <file>interfaces/dock/DockIcon.qml</file>
         <file>interfaces/dock/DockItemArea.qml</file>
+        <file>interfaces/dock/DockLine.qml</file>
+        <file>interfaces/dock/DockShadow.qml</file>
         <file>interfaces/dock/DockTip.qml</file>
         <file>interfaces/dock/ChoiceMenuItem.qml</file>
         <file>interfaces/dock/DockMenu.qml</file>
@@ -38,6 +40,8 @@
         <file>interfaces/dock/PluginArea.qml</file>
         <file>interfaces/dock/SysMonitorItem.qml</file>
         <file>interfaces/dock/MenuLook.qml</file>
+        <file>interfaces/dock/MenuLookBase.qml</file>
+        <file>interfaces/dock/AppMenuLook.qml</file>
         <file>interfaces/dock/qmldir</file>
         <file>interfaces/dock/RunningIndicator.qml</file>
         <file>interfaces/dock/LauncherItem.qml</file>

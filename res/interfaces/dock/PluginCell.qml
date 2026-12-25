@@ -47,19 +47,25 @@ Item {
   signal dragMoved(point pos)
   signal dragEnded(point pos)
 
+  // Beside a side dock the cell is as wide as the dock, and its text is
+  // left out: there is no room for it.
+  readonly property bool labelled: !plate && label !== "" && !metrics.vertical
   // A labelled item is at least as wide as the original battery item.
-  implicitWidth: plate ? cellSize
-    : label === "" ? metrics.trayCellSize
+  implicitWidth: metrics.vertical ? metrics.thickness
+    : plate ? cellSize
+    : !labelled ? metrics.trayCellSize
     : Math.max(60, metrics.trayCellSize + Math.ceil(labelText.implicitWidth) + 8)
-  implicitHeight: metrics.itemHeight
+  implicitHeight: !metrics.vertical ? metrics.itemHeight
+    : plate ? cellSize : metrics.trayCellSize
 
-  // The box the icon is centred in.
-  readonly property int iconBox: plate ? cellSize : metrics.trayCellSize
+  // The box the icon is centred in, across the item: the start of a
+  // labelled one, else all of it.
+  readonly property int iconBox: labelled ? metrics.trayCellSize : width
 
   Rectangle {
     visible: !root.plate && area.containsMouse
     anchors.centerIn: parent
-    width: parent.width
+    width: root.metrics.vertical ? root.metrics.trayCellSize : parent.width
     height: root.metrics.trayCellSize
     radius: 6
     color: root.metrics.pluginHoverFill
@@ -99,7 +105,7 @@ Item {
 
   Text {
     id: labelText
-    visible: !root.plate && root.label !== ""
+    visible: root.labelled
     x: root.metrics.trayCellSize - 2
     anchors.verticalCenter: parent.verticalCenter
     text: root.label

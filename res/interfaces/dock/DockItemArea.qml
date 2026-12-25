@@ -24,9 +24,15 @@ MouseArea {
   readonly property bool popupAllowed: containsMouse && !metrics.menuOpen
                                        && !metrics.dragging
 
+  // The tip's window is made the first time it shows: a window for every
+  // item would make each rebuild of the dock, such as a change of mode,
+  // slow.
+  property DockTip tip: null
+
   function hideTip() {
     tipTimer.stop()
-    tip.hidePopup()
+    if (tip)
+      tip.hidePopup()
   }
 
   hoverEnabled: true
@@ -68,16 +74,21 @@ MouseArea {
     id: tipTimer
     onTriggered: {
       root.hoverHeld()
-      if (root.tipEnabled && root.tipText !== "")
-        tip.showPopup()
+      if (root.tipEnabled && root.tipText !== "") {
+        if (!root.tip)
+          root.tip = tipComponent.createObject(root)
+        root.tip.showPopup()
+      }
     }
   }
 
-  DockTip {
-    id: tip
-    metrics: root.metrics
-    target: root
-    text: root.tipText
-    fontFamily: root.tipFontFamily
+  Component {
+    id: tipComponent
+    DockTip {
+      metrics: root.metrics
+      target: root
+      text: root.tipText
+      fontFamily: root.tipFontFamily
+    }
   }
 }

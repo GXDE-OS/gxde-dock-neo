@@ -80,13 +80,20 @@ Item {
   }
   // qmllint enable unqualified
 
-  implicitWidth: Math.ceil(label.implicitWidth) + 2 * label.x
-  implicitHeight: metrics.itemHeight
+  // Beside a side dock the figures are as wide as the dock, made smaller
+  // when they would not fit.
+  readonly property int margin: small ? 2 : 5
+  implicitWidth: metrics.vertical ? metrics.thickness
+                                  : Math.ceil(label.implicitWidth) + 2 * margin
+  implicitHeight: metrics.vertical ? Math.ceil(label.implicitHeight * label.scale) + 10
+                                   : metrics.itemHeight
 
   Text {
     id: label
-    x: root.small ? 2 : 5
+    x: root.metrics.vertical ? Math.round((root.metrics.thickness - width) / 2) : root.margin
     anchors.verticalCenter: parent.verticalCenter
+    scale: root.metrics.vertical
+           ? Math.min(1, (root.metrics.thickness - 4) / Math.max(1, implicitWidth)) : 1
     text: root.itemText()
     color: root.metrics.text
     font.family: root.fontFamily

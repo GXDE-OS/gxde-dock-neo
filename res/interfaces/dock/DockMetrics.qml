@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import QtQuick.Controls.Gxde as Gx
 
-// Every size and colour of the dock, derived from the icon size and the mode
-// the way the original gxde-dock derives them.
+// Every size and colour of the dock, derived from the icon size, the mode
+// and the edge the way the original gxde-dock derives them.
 QtObject {
   required property bool fashion
   required property int iconSize
   required property real opacity
+  // The screen edge: "top", "right", "bottom" or "left".
+  property string position: "bottom"
+
+  // Along the left or right edge, the items stack top to bottom.
+  readonly property bool vertical: position === "left" || position === "right"
 
   // The original's plugins: the setting each keeps its switch in, and
   // whether it is on when the setting is not there. Others are on unless
@@ -41,6 +47,10 @@ QtObject {
   // nearly square cell.
   readonly property int itemHeight: Math.round(iconSize * (fashion ? 1.5 : 1.2))
   readonly property int itemWidth: Math.round(itemHeight * (fashion ? 1.1 : 1.4))
+  // How far the dock reaches into the screen. An item keeps its size on
+  // every edge, as in the original: along the left or right edge the dock
+  // is as wide as an item.
+  readonly property int thickness: vertical ? itemWidth : itemHeight
   readonly property int appIconSize: Math.round(Math.min(itemWidth, itemHeight)
                                                 * (fashion ? 0.8 : 0.7))
   readonly property int launcherIconSize: Math.round(Math.min(itemWidth, itemHeight)
@@ -66,6 +76,11 @@ QtObject {
 
   // Panel: black, as translucent as the system opacity says.
   readonly property color panelColor: Qt.rgba(0, 0, 0, opacity)
+  // A soft shadow around the panel, as the original's V23 mode casts:
+  // this wide, fading out from this alpha (of 255) at the panel as the
+  // square of the distance left.
+  readonly property int shadowSize: 10
+  readonly property int shadowAlpha: 40
 
   readonly property color accent: "#2ca7f8"
   readonly property color activeFill: Qt.rgba(44 / 255, 167 / 255, 248 / 255, 0.3)
@@ -81,6 +96,11 @@ QtObject {
   readonly property color popupBorder: Qt.rgba(1, 1, 1, 0.05)
   // Hovering an item this long opens its tip or window preview. Moving on
   // to the next item while one is open switches at once.
+  // A hiding dock shows this long after the pointer reaches it, and hides
+  // this long after it leaves, as the original's defaults.
+  readonly property int showDelay: 100
+  readonly property int hideDelay: 100
+
   readonly property int tipDelay: 500
   readonly property int tipSwitchDelay: 50
   // A preview stays this long after the pointer left it, to reach it.
@@ -111,4 +131,51 @@ QtObject {
   property var openPopup: null
   // When the last tip or preview closed, for switching between items.
   property real popupClosedAt: 0
+
+  // Popups open beside the dock, their arrows pointing back at it.
+  readonly property int arrowDirection: position === "top" ? Gx.ArrowRectangle.ArrowTop
+    : position === "left" ? Gx.ArrowRectangle.ArrowLeft
+    : position === "right" ? Gx.ArrowRectangle.ArrowRight
+    : Gx.ArrowRectangle.ArrowBottom
+
+  // Where a popup of the given size goes: off the side of the item away
+  // from the screen edge, by gap, centred on the item along the dock and
+  // kept on the screen. Global coordinates, and where along its edge the
+  // arrow points, for the arrow to follow the item when the popup is
+  // pushed aside.
+  function placeBeside(item, width, height, gap) {
+    const screen = DockWindow.screenGeometry // qmllint disable unqualified
+    const margin = 4
+    const corner = item.mapToGlobal(0, 0)
+    const centre = item.mapToGlobal(item.width / 2, item.height / 2)
+    const clamp = (value, low, high) => Math.max(low, Math.min(value, high))
+    if (vertical) {
+      const y = clamp(Math.round(centre.y - height / 2), screen.y + margin,
+                      screen.y + screen.height - height - margin)
+      const x = position === "left" ? corner.x + item.width + gap
+                                    : corner.x - gap - width
+      return { x: Math.round(x), y: y, arrow: Math.round(centre.y - y) }
+    }
+    const x = clamp(Math.round(centre.x - width / 2), screen.x + margin,
+                    screen.x + screen.width - width - margin)
+    const y = position === "top" ? corner.y + item.height + gap
+                                 : corner.y - gap - height
+    return { x: x, y: Math.round(y), arrow: Math.round(centre.x - x) }
+  }
+
+  // How far the global point is off the dock, into the screen: how far an
+  // app has been dragged away.
+  function distanceOff(pos, window) {
+    switch (position) {
+    case "top": return pos.y - (window.y + window.height)
+    case "left": return pos.x - (window.x + window.width)
+    case "right": return window.x - pos.x
+    default: return window.y - pos.y
+    }
+  }
+
+  // The global point's place along the dock.
+  function along(pos) {
+    return vertical ? pos.y : pos.x
+  }
 }

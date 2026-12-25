@@ -6,10 +6,21 @@
 
 #include "src/dock/task_model.h"
 
+#include <signal.h>
+#include <unistd.h>
+
 #include <algorithm>
 
+#include <QDBusArgument>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
+#include <QIcon>
+#include <QSet>
 #include <QTimer>
 #include <QUrl>
 #include <QVariantMap>
@@ -25,6 +36,36 @@ constexpr char kWindowKeyPrefix[] = "window:";
 constexpr char kFallbackIcon[] = "application-x-desktop";
 // How long the launch animation may run before a window shows up.
 constexpr int kLaunchTimeoutMs = 6000;
+
+// The window managers that lay out a group of windows: gxde-kwin's
+// effect on X11, taking window ids, and flakewm on Wayland, taking the
+// uuids it lists with the windows' application ids and processes.
+constexpr char kKWinPresentService[] = "org.kde.KWin.PresentWindows";
+constexpr char kKWinPresentPath[] = "/org/kde/KWin/PresentWindows";
+constexpr char kKWinPresentInterface[] = "org.kde.KWin.PresentWindows";
+constexpr char kFlakeService[] = "com.kylin.Wlcom";
+constexpr char kFlakeViewPath[] = "/com/kylin/Wlcom/View";
+constexpr char kFlakeViewInterface[] = "com.kylin.Wlcom.View";
+
+bool OnX11() {
+  return QGuiApplication::platformName() == QLatin1String("xcb");
+}
+
+bool ServiceRunning(const char* service) {
+  const QDBusConnectionInterface* bus =
+    QDBusConnection::sessionBus().interface();
+  return bus != nullptr && bus->isServiceRegistered(QLatin1String(service));
+}
+
+void KillAll(const QList<quint32>& pids) {
+  const auto self = static_cast<quint32>(getpid());
+  for (const quint32 pid : QSet<quint32>(pids.begin(), pids.end())) {
+    // Never init, nor the dock itself.
+    if (pid > 1 && pid != self) {
+      kill(static_cast<pid_t>(pid), SIGKILL);
+    }
+  }
+}
 
 QString StripDesktopSuffix(QString id) {
   if (id.endsWith(QLatin1String(kDesktopSuffix))) {
@@ -48,8 +89,14 @@ QString IconNameOf(GAppInfo* app) {
     gchar* path = g_file_get_path(g_file_icon_get_file(G_FILE_ICON(icon)));
     const QString result = QString::fromUtf8(path);
     g_free(path);
-    if (!result.isEmpty()) {
+    if (!result.isEmpty() && QFileInfo::exists(result)) {
       return result;
+    }
+    // A path that is not there, as one meant inside a container, may still
+    // name a theme icon.
+    const QString name = QFileInfo(result).completeBaseName();
+    if (!name.isEmpty() && QIcon::hasThemeIcon(name)) {
+      return name;
     }
   }
   return QString::fromLatin1(kFallbackIcon);
@@ -93,6 +140,8 @@ TaskModel::TaskModel(DockSettings* settings, WindowTracker* tracker,
 
   connect(settings_, &DockSettings::DockedAppsChanged, this,
     &TaskModel::SyncDocked);
+  connect(settings_, &DockSettings::WindowSplitChanged, this,
+    &TaskModel::ResetEntries);
   connect(tracker_, &WindowTracker::WindowUpdated, this,
     &TaskModel::OnWindowUpdated);
   connect(tracker_, &WindowTracker::WindowRemoved, this,
@@ -122,6 +171,7 @@ QHash<int, QByteArray> TaskModel::roleNames() const {
     {AttentionRole, "attention"},
     {LaunchingRole, "launching"},
     {WindowsRole, "windows"},
+    {SplitRole, "split"},
   };
 }
 
@@ -156,6 +206,8 @@ QVariant TaskModel::data(const QModelIndex& index, int role) const {
         [this](WindowId id) { return windows_.value(id).demands_attention; });
     case LaunchingRole:
       return entry.launching;
+    case SplitRole:
+      return entry.key != entry.group;
     case WindowsRole: {
       QVariantList list;
       for (WindowId id : entry.windows) {
@@ -205,16 +257,26 @@ void TaskModel::RebuildAppIndex() {
       app_index_.insert(base, id);
     }
   }
+  // Several desktop files may claim one StartupWMClass, as a wrapper's
+  // copy of an app's own: the first claim stands, unless a later file is
+  // named after the class itself.
+  QSet<QString> claimed;
   for (GList* it = apps; it != nullptr; it = it->next) {
     if (!G_IS_DESKTOP_APP_INFO(it->data)) {
       continue;
     }
     const char* wm_class = g_desktop_app_info_get_startup_wm_class(
       G_DESKTOP_APP_INFO(it->data));
-    if (wm_class != nullptr && *wm_class != '\0') {
-      app_index_.insert(QString::fromUtf8(wm_class).toLower(),
-        QString::fromUtf8(g_app_info_get_id(G_APP_INFO(it->data))));
+    if (wm_class == nullptr || *wm_class == '\0') {
+      continue;
     }
+    const QString key = QString::fromUtf8(wm_class).toLower();
+    const QString id = QString::fromUtf8(g_app_info_get_id(G_APP_INFO(it->data)));
+    if (claimed.contains(key) && StripDesktopSuffix(id).toLower() != key) {
+      continue;
+    }
+    claimed.insert(key);
+    app_index_.insert(key, id);
   }
   g_list_free_full(apps, g_object_unref);
 }
@@ -222,6 +284,7 @@ void TaskModel::RebuildAppIndex() {
 TaskModel::Entry TaskModel::MakeEntry(const QString& desktop_id) const {
   Entry entry;
   entry.key = desktop_id;
+  entry.group = desktop_id;
   entry.desktop_id = desktop_id;
   entry.name = StripDesktopSuffix(desktop_id);
   entry.icon_name = QString::fromLatin1(kFallbackIcon);
@@ -294,15 +357,26 @@ void TaskModel::ResetEntries() {
 void TaskModel::SyncDocked() {
   const QStringList docked = InstalledDockedApps();
 
+  // An app split into several entries keeps them together, in order.
   QList<Entry> next;
   for (const QString& id : docked) {
-    const int row = RowOfKey(id);
-    Entry entry = row >= 0 ? entries_[row] : MakeEntry(id);
-    entry.docked = true;
-    next.append(entry);
+    bool found = false;
+    for (const Entry& existing : entries_) {
+      if (existing.group == id) {
+        Entry entry = existing;
+        entry.docked = true;
+        next.append(entry);
+        found = true;
+      }
+    }
+    if (!found) {
+      Entry entry = MakeEntry(id);
+      entry.docked = true;
+      next.append(entry);
+    }
   }
   for (const Entry& entry : entries_) {
-    if (!docked.contains(entry.key) && !entry.windows.isEmpty()) {
+    if (!docked.contains(entry.group) && !entry.windows.isEmpty()) {
       Entry running = entry;
       running.docked = false;
       next.append(running);
@@ -335,6 +409,28 @@ int TaskModel::RowOfKey(const QString& key) const {
     }
   }
   return -1;
+}
+
+int TaskModel::FirstRowOfGroup(const QString& group) const {
+  for (int row = 0; row < Count(); ++row) {
+    if (entries_[row].group == group) {
+      return row;
+    }
+  }
+  return -1;
+}
+
+int TaskModel::LastRowOfGroup(const QString& group) const {
+  for (int row = Count() - 1; row >= 0; --row) {
+    if (entries_[row].group == group) {
+      return row;
+    }
+  }
+  return -1;
+}
+
+QString TaskModel::SplitKey(const QString& group, WindowId id) {
+  return group + QLatin1Char('#') + QString::number(id);
 }
 
 int TaskModel::RowOfWindow(WindowId id) const {
@@ -370,25 +466,46 @@ void TaskModel::OnWindowUpdated(const WindowInfo& info) {
   int row = known ? RowOfWindow(info.id) : -1;
   if (row < 0) {
     const QString desktop_id = DesktopIdForWindow(info);
-    const QString key = !desktop_id.isEmpty() ? desktop_id
+    const QString group = !desktop_id.isEmpty() ? desktop_id
       : QLatin1String(kWindowKeyPrefix) + info.app_ids.value(0);
-    row = RowOfKey(key);
+    const bool split = settings_->WindowSplit();
+    const int first = FirstRowOfGroup(group);
+    // Split, a window takes the app's entry only while it has no window,
+    // as a docked app's has before it starts.
+    row = first;
+    if (split && first >= 0 && !entries_[first].windows.isEmpty()) {
+      row = -1;
+    }
 
     if (row < 0) {
       Entry entry;
       if (!desktop_id.isEmpty()) {
         entry = MakeEntry(desktop_id);
       } else {
-        entry.key = key;
+        entry.key = group;
+        entry.group = group;
         entry.name = info.app_ids.value(0, info.title);
         entry.icon_name = info.app_ids.isEmpty()
           ? QString::fromLatin1(kFallbackIcon) : info.app_ids.first().toLower();
       }
-      row = Count();
+      // A split window goes after the app's other windows.
+      row = first >= 0 ? LastRowOfGroup(group) + 1 : Count();
+      if (first >= 0) {
+        entry.docked = entries_[first].docked;
+      }
       beginInsertRows({}, row, row);
-      entries_.append(entry);
+      entries_.insert(row, entry);
       endInsertRows();
       emit CountChanged();
+    }
+    if (split) {
+      entries_[row].key = SplitKey(group, info.id);
+      // The window that was being waited for has come.
+      for (Entry& entry : entries_) {
+        if (entry.group == group) {
+          entry.launching = false;
+        }
+      }
     }
     entries_[row].windows.append(info.id);
     entries_[row].launching = false;
@@ -411,10 +528,25 @@ void TaskModel::OnWindowRemoved(WindowId id) {
   if (entry.last_active == id) {
     entry.last_active = 0;
   }
+  if (settings_->WindowSplit()) {
+    const QString group = entry.group;
+    const bool alone = FirstRowOfGroup(group) == row
+                       && LastRowOfGroup(group) == row;
+    if (!alone) {
+      // Another entry still shows the app.
+      beginRemoveRows({}, row, row);
+      entries_.removeAt(row);
+      endRemoveRows();
+      emit CountChanged();
+      return;
+    }
+    // The last window: a docked app's entry stays, as the app.
+    entry.key = group;
+  }
   RemoveRowIfIdle(row);
 }
 
-void TaskModel::StartApp(int row, GList* uris) {
+void TaskModel::StartApp(int row, GList* uris, const QString& action) {
   const QString desktop_id = entries_[row].desktop_id;
   if (desktop_id.isEmpty()) {
     return;
@@ -427,7 +559,13 @@ void TaskModel::StartApp(int row, GList* uris) {
   }
   GAppLaunchContext* context = g_app_launch_context_new();
   GError* error = nullptr;
-  if (!g_app_info_launch_uris(G_APP_INFO(app), uris, context, &error)) {
+  if (!action.isEmpty()) {
+    // Reports no failure of its own.
+    g_desktop_app_info_launch_action(app, action.toUtf8().constData(),
+                                     context);
+  }
+  if (action.isEmpty()
+      && !g_app_info_launch_uris(G_APP_INFO(app), uris, context, &error)) {
     LOG(WARNING) << "Failed to launch " << desktop_id.toStdString() << ": "
                  << (error != nullptr ? error->message : "unknown error");
     g_clear_error(&error);
@@ -435,7 +573,7 @@ void TaskModel::StartApp(int row, GList* uris) {
     entries_[row].launching = true;
     EmitRowChanged(row);
     QTimer::singleShot(kLaunchTimeoutMs, this, [this, desktop_id]() {
-      const int current = RowOfKey(desktop_id);
+      const int current = FirstRowOfGroup(desktop_id);
       if (current >= 0 && entries_[current].launching) {
         entries_[current].launching = false;
         RemoveRowIfIdle(current);
@@ -474,6 +612,145 @@ void TaskModel::activate(int row) {
 void TaskModel::launch(int row) {
   if (row >= 0 && row < Count()) {
     StartApp(row);
+  }
+}
+
+QVariantList TaskModel::actionsOf(int row) const {
+  QVariantList actions;
+  if (row < 0 || row >= Count() || entries_[row].desktop_id.isEmpty()) {
+    return actions;
+  }
+  GDesktopAppInfo* app =
+    g_desktop_app_info_new(entries_[row].desktop_id.toUtf8().constData());
+  if (app == nullptr) {
+    return actions;
+  }
+  for (const gchar* const* action = g_desktop_app_info_list_actions(app);
+       action != nullptr && *action != nullptr; ++action) {
+    gchar* name = g_desktop_app_info_get_action_name(app, *action);
+    actions.append(QVariantMap{
+      {QStringLiteral("id"), QString::fromUtf8(*action)},
+      {QStringLiteral("name"), QString::fromUtf8(name)},
+    });
+    g_free(name);
+  }
+  g_object_unref(app);
+  return actions;
+}
+
+void TaskModel::launchAction(int row, const QString& action) {
+  if (row >= 0 && row < Count() && !action.isEmpty()) {
+    StartApp(row, nullptr, action);
+  }
+}
+
+QStringList TaskModel::AppIdsOf(int row) const {
+  QStringList ids;
+  for (const WindowId id : entries_[row].windows) {
+    for (const QString& app_id : windows_.value(id).app_ids) {
+      if (!app_id.isEmpty() && !ids.contains(app_id, Qt::CaseInsensitive)) {
+        ids.append(app_id);
+      }
+    }
+  }
+  return ids;
+}
+
+void TaskModel::QueryCompositorWindows(const QStringList& app_ids,
+    std::function<void(const QStringList&, const QList<quint32>&)> then) {
+  const QDBusMessage call = QDBusMessage::createMethodCall(
+    QLatin1String(kFlakeService), QLatin1String(kFlakeViewPath),
+    QLatin1String(kFlakeViewInterface), QStringLiteral("ListAllViews"));
+  auto* watcher = new QDBusPendingCallWatcher(
+    QDBusConnection::sessionBus().asyncCall(call), this);
+  connect(watcher, &QDBusPendingCallWatcher::finished, this,
+          [app_ids, then](QDBusPendingCallWatcher* finished) {
+    finished->deleteLater();
+    const QDBusMessage reply = finished->reply();
+    if (reply.type() != QDBusMessage::ReplyMessage
+        || reply.arguments().isEmpty()) {
+      return;
+    }
+    // a(ssi): application id, uuid and process of every window.
+    const auto views = reply.arguments().first().value<QDBusArgument>();
+    QStringList uuids;
+    QList<quint32> pids;
+    views.beginArray();
+    while (!views.atEnd()) {
+      QString app_id;
+      QString uuid;
+      int pid = 0;
+      views.beginStructure();
+      views >> app_id >> uuid >> pid;
+      views.endStructure();
+      if (app_ids.contains(app_id, Qt::CaseInsensitive)) {
+        uuids.append(uuid);
+        if (pid > 0) {
+          pids.append(static_cast<quint32>(pid));
+        }
+      }
+    }
+    views.endArray();
+    then(uuids, pids);
+  });
+}
+
+bool TaskModel::presentWindows(int row) {
+  if (row < 0 || row >= Count() || entries_[row].windows.isEmpty()) {
+    return false;
+  }
+  if (OnX11()) {
+    if (!ServiceRunning(kKWinPresentService)) {
+      return false;
+    }
+    QStringList ids;
+    for (const WindowId id : entries_[row].windows) {
+      ids.append(QString::number(id));
+    }
+    QDBusMessage call = QDBusMessage::createMethodCall(
+      QLatin1String(kKWinPresentService), QLatin1String(kKWinPresentPath),
+      QLatin1String(kKWinPresentInterface), QStringLiteral("presentWindows"));
+    call << ids;
+    QDBusConnection::sessionBus().asyncCall(call);
+    return true;
+  }
+  if (!ServiceRunning(kFlakeService)) {
+    return false;
+  }
+  QueryCompositorWindows(AppIdsOf(row),
+      [](const QStringList& uuids, const QList<quint32>&) {
+    if (uuids.isEmpty()) {
+      return;
+    }
+    QDBusMessage call = QDBusMessage::createMethodCall(
+      QLatin1String(kFlakeService), QLatin1String(kFlakeViewPath),
+      QLatin1String(kFlakeViewInterface), QStringLiteral("PresentWindows"));
+    call << uuids;
+    QDBusConnection::sessionBus().asyncCall(call);
+  });
+  return true;
+}
+
+void TaskModel::forceQuit(int row) {
+  if (row < 0 || row >= Count()) {
+    return;
+  }
+  QList<quint32> pids;
+  for (const WindowId id : entries_[row].windows) {
+    if (const quint32 pid = windows_.value(id).pid; pid != 0) {
+      pids.append(pid);
+    }
+  }
+  if (!pids.isEmpty()) {
+    KillAll(pids);
+    return;
+  }
+  // Wayland toplevels carry no process: flakewm knows them.
+  if (!OnX11() && ServiceRunning(kFlakeService)) {
+    QueryCompositorWindows(AppIdsOf(row),
+        [](const QStringList&, const QList<quint32>& found) {
+      KillAll(found);
+    });
   }
 }
 
@@ -531,7 +808,8 @@ void TaskModel::move(int from, int to) {
 void TaskModel::saveOrder() {
   QStringList apps;
   for (const Entry& entry : entries_) {
-    if (entry.docked) {
+    // A split app has an entry per window.
+    if (entry.docked && !apps.contains(entry.desktop_id)) {
       apps.append(entry.desktop_id);
     }
   }
@@ -583,7 +861,7 @@ void TaskModel::dockAt(const QString& desktop_id, int row) {
   }
   QStringList docked;
   for (const Entry& entry : entries_) {
-    if (entry.docked) {
+    if (entry.docked && !docked.contains(entry.desktop_id)) {
       docked.append(entry.desktop_id);
     }
   }

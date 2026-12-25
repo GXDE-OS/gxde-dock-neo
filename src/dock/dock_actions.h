@@ -62,6 +62,11 @@ class DockActions : public QObject {
   Q_INVOKABLE void toggleSystemMonitorPopup();
   /// Brings up the system monitor, starting it if needed.
   Q_INVOKABLE void openSystemMonitor();
+  /// The system monitor the dock menu starts: GXDE's, or deepin's. Empty
+  /// when neither is installed.
+  Q_INVOKABLE QString systemMonitorProgram() const;
+  /// Starts it, on X11 as the DTK app it is.
+  Q_INVOKABLE void startSystemMonitor();
 
  signals:
   void multipleUsersChanged();

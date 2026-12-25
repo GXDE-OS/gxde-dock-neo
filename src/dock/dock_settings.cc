@@ -19,6 +19,9 @@ constexpr char kKeyDisplayMode[] = "display-mode";
 constexpr char kKeyIconSize[] = "icon-size";
 constexpr char kKeyDockedApps[] = "docked-apps";
 constexpr char kKeyOpacity[] = "opacity";
+constexpr char kKeyPosition[] = "position";
+constexpr char kKeyHideMode[] = "hide-mode";
+constexpr char kKeyWindowSplit[] = "window-split";
 
 // The daemon stores docked apps as "/S@<desktop id without .desktop>".
 constexpr char kDockedAppPrefix[] = "/S@";
@@ -75,6 +78,9 @@ DockSettings::DockSettings(QObject* parent) : QObject(parent) {
   ReadIconSize();
   ReadOpacity();
   ReadDockedApps();
+  ReadPosition();
+  ReadHideMode();
+  ReadWindowSplit();
 
   // Qt runs on the GLib main loop on Linux, so these fire without extra work.
   if (dock_gsettings_ != nullptr) {
@@ -104,6 +110,12 @@ void DockSettings::OnDockKeyChanged(GSettings*, const char* key, void* self) {
     that->ReadIconSize();
   } else if (std::strcmp(key, kKeyDockedApps) == 0) {
     that->ReadDockedApps();
+  } else if (std::strcmp(key, kKeyPosition) == 0) {
+    that->ReadPosition();
+  } else if (std::strcmp(key, kKeyHideMode) == 0) {
+    that->ReadHideMode();
+  } else if (std::strcmp(key, kKeyWindowSplit) == 0) {
+    that->ReadWindowSplit();
   }
 }
 
@@ -184,6 +196,88 @@ void DockSettings::SetFashionMode(bool fashion) {
   }
   fashion_mode_ = fashion;
   emit DisplayModeChanged();
+}
+
+bool DockSettings::WriteString(const char* key, const QString& value) {
+  if (dock_gsettings_ == nullptr) {
+    return false;
+  }
+  // The "changed" handler updates the property.
+  g_settings_set_string(dock_gsettings_, key, value.toUtf8().constData());
+  return true;
+}
+
+void DockSettings::ReadPosition() {
+  if (dock_gsettings_ == nullptr) {
+    return;
+  }
+  gchar* value = g_settings_get_string(dock_gsettings_, kKeyPosition);
+  const QString position = QString::fromUtf8(value);
+  g_free(value);
+  if (position != position_) {
+    position_ = position;
+    emit PositionChanged();
+  }
+}
+
+void DockSettings::SetPosition(const QString& position) {
+  static const QStringList kPositions = {QStringLiteral("top"),
+    QStringLiteral("right"), QStringLiteral("bottom"), QStringLiteral("left")};
+  if (position == position_ || !kPositions.contains(position)) {
+    return;
+  }
+  if (!WriteString(kKeyPosition, position)) {
+    position_ = position;
+    emit PositionChanged();
+  }
+}
+
+void DockSettings::ReadHideMode() {
+  if (dock_gsettings_ == nullptr) {
+    return;
+  }
+  gchar* value = g_settings_get_string(dock_gsettings_, kKeyHideMode);
+  const QString mode = QString::fromUtf8(value);
+  g_free(value);
+  if (mode != hide_mode_) {
+    hide_mode_ = mode;
+    emit HideModeChanged();
+  }
+}
+
+void DockSettings::SetHideMode(const QString& mode) {
+  static const QStringList kModes = {QStringLiteral("keep-showing"),
+    QStringLiteral("keep-hidden"), QStringLiteral("smart-hide")};
+  if (mode == hide_mode_ || !kModes.contains(mode)) {
+    return;
+  }
+  if (!WriteString(kKeyHideMode, mode)) {
+    hide_mode_ = mode;
+    emit HideModeChanged();
+  }
+}
+
+void DockSettings::ReadWindowSplit() {
+  if (dock_gsettings_ == nullptr) {
+    return;
+  }
+  const bool split = g_settings_get_boolean(dock_gsettings_, kKeyWindowSplit);
+  if (split != window_split_) {
+    window_split_ = split;
+    emit WindowSplitChanged();
+  }
+}
+
+void DockSettings::SetWindowSplit(bool split) {
+  if (split == window_split_) {
+    return;
+  }
+  if (dock_gsettings_ != nullptr) {
+    g_settings_set_boolean(dock_gsettings_, kKeyWindowSplit, split);
+    return;
+  }
+  window_split_ = split;
+  emit WindowSplitChanged();
 }
 
 void DockSettings::SetIconSize(int size) {

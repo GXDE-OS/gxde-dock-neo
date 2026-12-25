@@ -26,11 +26,42 @@ Item {
   // The small dock is too short for two lines.
   readonly property bool singleLine: metrics.iconSize <= 30
 
+  // Whether a line fits across a side dock.
+  function fits(text) {
+    return fontMetrics.advanceWidth(text) <= metrics.thickness - 2
+  }
+  // The lines of text. Above or below the screen the time over the date,
+  // or both on one line; beside it, as the original, the time and below it
+  // the date, each split where it is too wide, and on the small dock the
+  // time alone.
+  readonly property var lines: {
+    if (!metrics.vertical)
+      return singleLine ? [dateText + " " + timeText] : [timeText, dateText]
+    const result = []
+    if (use24Hour || fits(timeText)) {
+      result.push(timeText)
+    } else {
+      result.push(Qt.formatTime(now, "h:mm" + (showSeconds ? ":ss" : "")))
+      result.push(Qt.formatTime(now, "AP"))
+    }
+    if (metrics.thickness <= 55)
+      return result
+    if (fits(dateText)) {
+      result.push(dateText)
+    } else {
+      result.push(Qt.formatDate(now, "yyyy"))
+      result.push(Qt.formatDate(now, "/MM/dd"))
+    }
+    return result
+  }
+
   // Whole pixels: a fractional width would shift every item after it off
   // the pixel grid and blur the 1px lines of the symbolic icons.
   implicitWidth: metrics.fashion ? metrics.itemWidth
-                                 : Math.ceil(textBlock.implicitWidth) + 20
-  implicitHeight: metrics.itemHeight
+               : metrics.vertical ? metrics.thickness
+               : Math.ceil(textBlock.implicitWidth) + 20
+  implicitHeight: metrics.fashion || !metrics.vertical ? metrics.itemHeight
+                : Math.ceil(textBlock.implicitHeight) + 10
 
   Timer {
     // Each second, for the seconds and the tip; texts that did not change
@@ -46,7 +77,7 @@ Item {
     visible: !root.metrics.fashion && area.containsMouse
     anchors.centerIn: parent
     width: parent.width
-    height: textBlock.fontHeight + 10
+    height: root.metrics.vertical ? parent.height : textBlock.fontHeight + 10
     radius: 6
     color: root.metrics.pluginHoverFill
   }
@@ -62,8 +93,7 @@ Item {
     font.pointSize: Qt.application.font.pointSize + 2
     // Even digits, so the item keeps its width as the seconds tick.
     font.features: { "tnum": 1 }
-    text: root.singleLine ? root.dateText + " " + root.timeText
-                          : root.timeText + "\n" + root.dateText
+    text: root.lines.join("\n")
     lineHeight: 0.95
 
     FontMetrics {

@@ -19,6 +19,8 @@
 
 #include <QDBusArgument>
 #include <QDBusInterface>
+#include <QDBusMessage>
+#include <QDBusVariant>
 #include <QDBusReply>
 #include <QUuid>
 #include <QProcess>
@@ -46,6 +48,10 @@ using NmSettingsMap = QMap<QString, QVariantMap>;
 
 NetworkControl::NetworkControl(QObject* parent)
     : QObject(parent), bus_(QDBusConnection::systemBus()) {
+  refresh_timer_.setSingleShot(true);
+  refresh_timer_.setInterval(200);
+  connect(&refresh_timer_, &QTimer::timeout, this,
+    &NetworkControl::RefreshState);
   Initialize();
 }
 
@@ -496,10 +502,10 @@ void NetworkControl::RefreshDevices() {
   monitored_device_paths_.clear();
 
   for (const QDBusObjectPath& dp : reply.value()) {
-    QVariant type = GetNmProperty(
-      dp.path(), DBUS_NETWORK_MANAGER_DEVICE_INTERFACE, "DeviceType");
-    QVariant device_name = GetNmProperty(
-      dp.path(), DBUS_NETWORK_MANAGER_DEVICE_INTERFACE, "Interface");
+    const QVariantMap device = GetNmProperties(
+      dp.path(), DBUS_NETWORK_MANAGER_DEVICE_INTERFACE);
+    QVariant type = device.value(QStringLiteral("DeviceType"));
+    QVariant device_name = device.value(QStringLiteral("Interface"));
     uint dtype = type.toUInt();
 
     if (dtype == NC_DEVICE_TYPE_WIFI) {
@@ -581,19 +587,14 @@ void NetworkControl::RefreshWlanData() {
   QString active_ap = active_ap_var.value<QDBusObjectPath>().path();
 
   if (!active_ap.isEmpty() && active_ap != QLatin1String("/")) {
-    QVariant ssid_var = GetNmProperty(
-      active_ap, DBUS_NETWORK_MANAGER_ACCESS_POINT_INTERFACE, "Ssid");
-    QByteArray ssid = ssid_var.toByteArray();
-    int strength = GetApStrength(active_ap);
-    uint ap_flags = GetNmProperty(
-      active_ap, DBUS_NETWORK_MANAGER_ACCESS_POINT_INTERFACE,
-      "Flags").toUInt();
-    uint wpa_flags = GetNmProperty(
-      active_ap, DBUS_NETWORK_MANAGER_ACCESS_POINT_INTERFACE,
-      "WpaFlags").toUInt();
-    uint rsn_flags = GetNmProperty(
-      active_ap, DBUS_NETWORK_MANAGER_ACCESS_POINT_INTERFACE,
-      "RsnFlags").toUInt();
+    const QVariantMap ap = GetNmProperties(
+      active_ap, DBUS_NETWORK_MANAGER_ACCESS_POINT_INTERFACE);
+    QByteArray ssid = ap.value(QStringLiteral("Ssid")).toByteArray();
+    const QVariant strength_var = ap.value(QStringLiteral("Strength"));
+    int strength = strength_var.isValid() ? strength_var.toInt() : -1;
+    uint ap_flags = ap.value(QStringLiteral("Flags")).toUInt();
+    uint wpa_flags = ap.value(QStringLiteral("WpaFlags")).toUInt();
+    uint rsn_flags = ap.value(QStringLiteral("RsnFlags")).toUInt();
 
     QString status;
     if (dev_state == NC_DEVICE_STATE_ACTIVATED) {
@@ -637,13 +638,14 @@ void NetworkControl::RefreshWlanData() {
     QString ap_path = ap_obj.path();
     if (ap_path == active_ap) continue;  // already shown in Current Network
 
-    QVariant ssid_var = GetNmProperty(
-      ap_path, DBUS_NETWORK_MANAGER_ACCESS_POINT_INTERFACE, "Ssid");
-    QByteArray ssid = ssid_var.toByteArray();
+    const QVariantMap ap = GetNmProperties(
+      ap_path, DBUS_NETWORK_MANAGER_ACCESS_POINT_INTERFACE);
+    QByteArray ssid = ap.value(QStringLiteral("Ssid")).toByteArray();
     if (ssid.isEmpty()) continue;
 
     QString ssid_str = SsidToString(ssid);
-    int strength = GetApStrength(ap_path);
+    const QVariant strength_var = ap.value(QStringLiteral("Strength"));
+    int strength = strength_var.isValid() ? strength_var.toInt() : -1;
 
     // Skip if we already have a stronger AP for this SSID
     auto it = best_per_ssid.find(ssid_str);
@@ -651,15 +653,9 @@ void NetworkControl::RefreshWlanData() {
         && it->value("strength").toInt() >= strength)
       continue;
 
-    uint ap_flags = GetNmProperty(
-      ap_path, DBUS_NETWORK_MANAGER_ACCESS_POINT_INTERFACE,
-      "Flags").toUInt();
-    uint wpa_flags = GetNmProperty(
-      ap_path, DBUS_NETWORK_MANAGER_ACCESS_POINT_INTERFACE,
-      "WpaFlags").toUInt();
-    uint rsn_flags = GetNmProperty(
-      ap_path, DBUS_NETWORK_MANAGER_ACCESS_POINT_INTERFACE,
-      "RsnFlags").toUInt();
+    uint ap_flags = ap.value(QStringLiteral("Flags")).toUInt();
+    uint wpa_flags = ap.value(QStringLiteral("WpaFlags")).toUInt();
+    uint rsn_flags = ap.value(QStringLiteral("RsnFlags")).toUInt();
 
     QVariantMap entry;
     entry[QStringLiteral("ssid")] = ssid_str;
@@ -698,17 +694,13 @@ void NetworkControl::RefreshEthernetData() {
   if (!reply.isValid()) return;
 
   for (const QDBusObjectPath& dp : reply.value()) {
-    uint dtype = GetNmProperty(
-      dp.path(), DBUS_NETWORK_MANAGER_DEVICE_INTERFACE,
-      "DeviceType").toUInt();
+    const QVariantMap device = GetNmProperties(
+      dp.path(), DBUS_NETWORK_MANAGER_DEVICE_INTERFACE);
+    uint dtype = device.value(QStringLiteral("DeviceType")).toUInt();
     if (dtype != NC_DEVICE_TYPE_ETHERNET) continue;
 
-    QString device_name = GetNmProperty(
-      dp.path(), DBUS_NETWORK_MANAGER_DEVICE_INTERFACE,
-      "Interface").toString();
-    uint state = GetNmProperty(
-      dp.path(), DBUS_NETWORK_MANAGER_DEVICE_INTERFACE,
-      "State").toUInt();
+    QString device_name = device.value(QStringLiteral("Interface")).toString();
+    uint state = device.value(QStringLiteral("State")).toUInt();
 
     bool carrier = GetNmProperty(
       dp.path(), DBUS_NETWORK_MANAGER_WIRED_INTERFACE,
@@ -1123,14 +1115,6 @@ QString NetworkControl::WlanIconFromStrength(int strength) {
 }
 
 // static
-int NetworkControl::GetApStrength(const QString& ap_path) {
-  QVariant v = GetNmProperty(
-    ap_path, DBUS_NETWORK_MANAGER_ACCESS_POINT_INTERFACE, "Strength");
-  if (!v.isValid()) return -1;
-  return v.toInt();
-}
-
-// static
 QString NetworkControl::SsidToString(const QByteArray& ssid) {
   return QString::fromUtf8(ssid);
 }
@@ -1139,13 +1123,40 @@ QString NetworkControl::SsidToString(const QByteArray& ssid) {
 QVariant NetworkControl::GetNmProperty(const QString& path,
     const QString& nm_interface,
     const QString& prop) {
-  QDBusInterface props(DBUS_NETWORK_MANAGER_SERVICE,
-    path,
-    DBUS_PROPERTIES_INTERFACE,
-    QDBusConnection::systemBus());
-  QDBusReply<QVariant> reply = props.call("Get", nm_interface, prop);
+  // A plain call: a QDBusInterface would first ask for the object's
+  // introspection, a second round trip for every property.
+  QDBusMessage call = QDBusMessage::createMethodCall(
+    DBUS_NETWORK_MANAGER_SERVICE, path, DBUS_PROPERTIES_INTERFACE,
+    QStringLiteral("Get"));
+  call << nm_interface << prop;
+  QDBusReply<QDBusVariant> reply = QDBusConnection::systemBus().call(call);
+  if (!reply.isValid()) return {};
+  return reply.value().variant();
+}
+
+// static
+QVariantMap NetworkControl::GetNmProperties(const QString& path,
+    const QString& nm_interface) {
+  QDBusMessage call = QDBusMessage::createMethodCall(
+    DBUS_NETWORK_MANAGER_SERVICE, path, DBUS_PROPERTIES_INTERFACE,
+    QStringLiteral("GetAll"));
+  call << nm_interface;
+  QDBusReply<QVariantMap> reply = QDBusConnection::systemBus().call(call);
   if (!reply.isValid()) return {};
   return reply.value();
+}
+
+void NetworkControl::RefreshState() {
+  RefreshWlanData();
+  RefreshEthernetData();
+  RefreshConnectivity();
+  emit StatusChanged();
+  emit WlanChanged();
+  emit EthernetChanged();
+}
+
+void NetworkControl::RefreshSoon() {
+  if (!refresh_timer_.isActive()) refresh_timer_.start();
 }
 
 // D-Bus slots
@@ -1179,22 +1190,12 @@ void NetworkControl::OnDevicePropertiesChanged(
     const QString& /*nm_interface*/,
     const QVariantMap& /*changed*/,
     const QStringList& /*invalidated*/) {
-  // Any device property change may affect icon / status — do a targeted refresh
-  RefreshWlanData();
-  RefreshEthernetData();
-  RefreshConnectivity();
-  emit StatusChanged();
-  emit WlanChanged();
-  emit EthernetChanged();
+  // Any device property change may affect icon / status.
+  RefreshSoon();
 }
 
 void NetworkControl::OnNmStateChanged(uint /*state*/) {
-  RefreshWlanData();
-  RefreshEthernetData();
-  RefreshConnectivity();
-  emit StatusChanged();
-  emit WlanChanged();
-  emit EthernetChanged();
+  RefreshSoon();
 }
 
 void NetworkControl::OnDeviceAdded(const QDBusObjectPath& /*device_path*/) {

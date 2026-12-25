@@ -15,8 +15,8 @@ namespace dock {
  * @brief Dock preferences, backed by the GSettings schemas the original
  *        gxde-dock already uses, so both docks share one configuration.
  *
- * @details @c com.deepin.dde.dock holds the display mode, icon size and the
- *          docked apps; @c com.deepin.dde.appearance holds the panel opacity.
+ * @details @c com.deepin.dde.dock holds the display mode, icon size, the
+ *          docked apps, the position, the hide mode and window splitting; @c com.deepin.dde.appearance holds the panel opacity.
  *          A missing schema is not an error: the defaults below apply and
  *          changes live only for the session.
  */
@@ -28,6 +28,15 @@ class DockSettings : public QObject {
     NOTIFY IconSizeChanged)
   Q_PROPERTY(qreal opacity READ Opacity NOTIFY OpacityChanged)
   Q_PROPERTY(QStringList dockedApps READ DockedApps NOTIFY DockedAppsChanged)
+  /// "top", "right", "bottom" or "left".
+  Q_PROPERTY(QString position READ Position WRITE SetPosition
+    NOTIFY PositionChanged)
+  /// "keep-showing", "keep-hidden" or "smart-hide".
+  Q_PROPERTY(QString hideMode READ HideMode WRITE SetHideMode
+    NOTIFY HideModeChanged)
+  /// Whether each window has an item of its own.
+  Q_PROPERTY(bool windowSplit READ WindowSplit WRITE SetWindowSplit
+    NOTIFY WindowSplitChanged)
 
  public:
   static constexpr int kIconSizeSmall = 30;
@@ -45,6 +54,15 @@ class DockSettings : public QObject {
 
   qreal Opacity() const { return opacity_; }
 
+  QString Position() const { return position_; }
+  void SetPosition(const QString& position);
+
+  QString HideMode() const { return hide_mode_; }
+  void SetHideMode(const QString& mode);
+
+  bool WindowSplit() const { return window_split_; }
+  void SetWindowSplit(bool split);
+
   /// Desktop ids (with the ".desktop" suffix) in dock order.
   QStringList DockedApps() const { return docked_apps_; }
   void SetDockedApps(const QStringList& desktop_ids);
@@ -54,6 +72,9 @@ class DockSettings : public QObject {
   void IconSizeChanged();
   void OpacityChanged();
   void DockedAppsChanged();
+  void PositionChanged();
+  void HideModeChanged();
+  void WindowSplitChanged();
 
  private:
   static void OnDockKeyChanged(GSettings* settings, const char* key,
@@ -65,6 +86,11 @@ class DockSettings : public QObject {
   void ReadIconSize();
   void ReadOpacity();
   void ReadDockedApps();
+  void ReadPosition();
+  void ReadHideMode();
+  void ReadWindowSplit();
+  /// Writes a string key, or keeps the value for the session without one.
+  bool WriteString(const char* key, const QString& value);
 
   GSettings* dock_gsettings_ = nullptr;
   GSettings* appearance_gsettings_ = nullptr;
@@ -73,6 +99,9 @@ class DockSettings : public QObject {
   int icon_size_ = kIconSizeMedium;
   qreal opacity_ = 0.4;
   QStringList docked_apps_;
+  QString position_ = QStringLiteral("bottom");
+  QString hide_mode_ = QStringLiteral("keep-showing");
+  bool window_split_ = false;
 };
 
 }  // namespace dock

@@ -5,7 +5,7 @@ import QtQuick.Templates as T
 import QtQuick.Controls.Gxde as Gx
 
 // The panel a plugin opens on a click, such as the volume or the Wi-Fi
-// list: a bubble above the item, its arrow pointing at it. Unlike a tip it
+// list: a bubble beside the item, its arrow pointing at it. Unlike a tip it
 // is a popup with a grab, so it takes clicks and keys, and a click anywhere
 // else closes it.
 //
@@ -58,27 +58,60 @@ T.Popup {
     open()
   }
 
-  // Centred above the target, kept on the screen; the arrow follows the
-  // target when the bubble is pushed aside.
+  // Beside the dock, centred on the target and kept on the screen; the
+  // arrow follows the target when the bubble is pushed aside. The window
+  // reaches as far as the panel may grow, away from the dock or, beside a
+  // side dock, both ways along it.
   function place() {
     if (!target || !target.Window.window)
       return
-    const anchor = target.mapToGlobal(target.width / 2, 0)
     const screen = DockWindow.screenGeometry // qmllint disable unqualified
     const edge = 4
+    const corner = target.mapToGlobal(0, 0)
+    const centre = target.mapToGlobal(target.width / 2, target.height / 2)
     const width = bubble.implicitWidth
-    const left = Math.max(screen.x + edge,
-                          Math.min(Math.round(anchor.x - width / 2),
-                                   screen.x + screen.width - width - edge))
-    // The arrow's tip ends 2px above the item, as a tip's does.
-    const bottom = Math.round(anchor.y) - 2
-    windowHeight = Math.max(Math.ceil(bubble.implicitHeight),
-                            Math.min(maximumHeight, bottom - screen.y - edge))
+    const height = Math.ceil(bubble.implicitHeight)
+    let left = 0
+    let top = 0
+    switch (metrics.position) {
+    case "top":
+      // The arrow's tip ends 2px off the item, as a tip's does.
+      top = Math.round(corner.y + target.height) + 2
+      windowHeight = Math.max(height, Math.min(maximumHeight,
+                                               screen.y + screen.height - edge - top))
+      break
+    case "left":
+    case "right": {
+      windowHeight = Math.max(height, Math.min(maximumHeight, screen.height - 2 * edge))
+      top = Math.max(screen.y + edge,
+                     Math.min(Math.round(centre.y - windowHeight / 2),
+                              screen.y + screen.height - edge - windowHeight))
+      left = metrics.position === "left" ? Math.round(corner.x + target.width) + 2
+                                         : Math.round(corner.x) - 2 - width
+      break
+    }
+    default: {
+      const bottom = Math.round(corner.y) - 2
+      windowHeight = Math.max(height, Math.min(maximumHeight, bottom - screen.y - edge))
+      top = bottom - windowHeight
+    }
+    }
+    if (!metrics.vertical) {
+      left = Math.max(screen.x + edge,
+                      Math.min(Math.round(centre.x - width / 2),
+                               screen.x + screen.width - width - edge))
+      arrowAt = Math.round(centre.x - left)
+    } else {
+      arrowAt = Math.round(centre.y - top)
+    }
     anchorPoint.parent = target
-    anchorPoint.x = Math.round(left - (anchor.x - target.width / 2))
-    anchorPoint.y = -2 - windowHeight
-    bubble.arrowPosition = Math.round(anchor.x - left)
+    anchorPoint.x = Math.round(left - corner.x)
+    anchorPoint.y = Math.round(top - corner.y)
   }
+
+  // Where along the window the arrow points: across it above or below the
+  // dock, down it beside one.
+  property real arrowAt: 0
 
   function updateMask() {
     const window = bubble.Window.window
@@ -127,10 +160,16 @@ T.Popup {
 
     Gx.ArrowRectangle {
       id: bubble
-      y: parent.height - height
+      // Next to the dock, and beside a side dock centred on the item while
+      // it grows.
+      y: control.metrics.position === "top" ? 0
+       : control.metrics.vertical
+         ? Math.max(0, Math.min(Math.round(control.arrowAt - height / 2), parent.height - height))
+       : parent.height - height
       width: implicitWidth
       height: implicitHeight
-      arrowDirection: Gx.ArrowRectangle.ArrowBottom
+      arrowPosition: control.metrics.vertical ? control.arrowAt - y : control.arrowAt
+      arrowDirection: control.metrics.arrowDirection
       arrowWidth: 18
       arrowHeight: 10
       radius: 6

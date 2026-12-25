@@ -1,4 +1,6 @@
 singleton MenuLook 1.0 MenuLook.qml
+singleton AppMenuLook 1.0 AppMenuLook.qml
+MenuLookBase 1.0 MenuLookBase.qml
 AppItem 1.0 AppItem.qml
 BluetoothGlyph 1.0 BluetoothGlyph.qml
 ChoiceMenuItem 1.0 ChoiceMenuItem.qml
@@ -6,6 +8,8 @@ ContainerItem 1.0 ContainerItem.qml
 DateTimeItem 1.0 DateTimeItem.qml
 DockIcon 1.0 DockIcon.qml
 DockItemArea 1.0 DockItemArea.qml
+DockLine 1.0 DockLine.qml
+DockShadow 1.0 DockShadow.qml
 DockMenuItem 1.0 DockMenuItem.qml
 DockMenu 1.0 DockMenu.qml
 DockMenuSeparator 1.0 DockMenuSeparator.qml

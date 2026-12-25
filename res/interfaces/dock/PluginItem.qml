@@ -28,8 +28,11 @@ Item {
   signal clicked()
   signal rightClicked()
 
-  implicitWidth: fashion ? metrics.itemWidth : metrics.trayCellSize
-  implicitHeight: metrics.itemHeight
+  // Efficient mode's cell is as wide as a side dock, and as tall as a
+  // tray cell is wide.
+  implicitWidth: fashion ? metrics.itemWidth
+               : metrics.vertical ? metrics.thickness : metrics.trayCellSize
+  implicitHeight: fashion || !metrics.vertical ? metrics.itemHeight : metrics.trayCellSize
 
   // Efficient mode's hover.
   Rectangle {

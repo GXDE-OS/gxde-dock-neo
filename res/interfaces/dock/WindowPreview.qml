@@ -22,8 +22,9 @@ DockPopup {
 
     Grid {
       id: cards
-      // Pictures side by side, titles one under the other.
-      columns: root.showPictures ? Math.max(1, root.windows.length) : 1
+      // Pictures side by side along the dock, titles one under the other.
+      columns: root.showPictures && !root.metrics.vertical
+               ? Math.max(1, root.windows.length) : 1
 
       Repeater {
         model: root.windows

@@ -8,12 +8,15 @@ Item {
 
   required property DockMetrics metrics
 
-  implicitWidth: metrics.showDesktopWidth
+  implicitWidth: metrics.vertical ? metrics.thickness : metrics.showDesktopWidth
+  implicitHeight: metrics.vertical ? metrics.showDesktopWidth : metrics.itemHeight
 
   Rectangle {
     anchors.fill: parent
-    anchors.leftMargin: 1
-    anchors.rightMargin: 1
+    anchors.leftMargin: root.metrics.vertical ? 0 : 1
+    anchors.rightMargin: root.metrics.vertical ? 0 : 1
+    anchors.topMargin: root.metrics.vertical ? 1 : 0
+    anchors.bottomMargin: root.metrics.vertical ? 1 : 0
     color: area.pressed ? root.metrics.accent
          : area.containsMouse ? Qt.rgba(1, 1, 1, 0.2)
          : Qt.rgba(1, 1, 1, 0.1)

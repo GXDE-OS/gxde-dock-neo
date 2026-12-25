@@ -40,6 +40,7 @@
 #include "src/components/system_tray/tray_icon_image_handler.h"
 #include "src/dock/plugin_paths.h"
 #include "src/dock/plugin_settings.h"
+#include "src/dock/smart_hide.h"
 #include "src/dock/trash_info.h"
 #include "src/dock/system_stats.h"
 #include "src/dock/device_usage.h"
@@ -209,6 +210,7 @@ int main(int argc, char *argv[]) {
   context->setContextProperty("SystemStats", new dock::SystemStats(&app));
   context->setContextProperty("DeviceUsage", new dock::DeviceUsage(&app));
   context->setContextProperty("DockWindow", new dock::DockWindow(&app));
+  context->setContextProperty("SmartHide", new dock::SmartHide(&app));
 
   engine.load(QUrl(QStringLiteral("qrc:/ui/interfaces/dock/Dock.qml")));
   if (engine.rootObjects().isEmpty()) {

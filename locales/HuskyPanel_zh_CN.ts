@@ -93,29 +93,51 @@
 <context>
     <name>AppItem</name>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="229"/>
-        <source>Open new window</source>
-        <translation>打开新窗口</translation>
-    </message>
-    <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="229"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="283"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="234"/>
-        <source>Undock</source>
-        <translation>移除驻留</translation>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="283"/>
+        <source>Launch</source>
+        <translation>启动</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="234"/>
-        <source>Dock</source>
-        <translation>驻留</translation>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="297"/>
+        <source>Remove from dock</source>
+        <translation>从任务栏移除</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="238"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="297"/>
+        <source>Keep in dock</source>
+        <translation>驻留到任务栏</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="301"/>
+        <source>All Windows</source>
+        <translation>所有窗口</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="310"/>
+        <source>Force Quit</source>
+        <translation>强制退出</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="316"/>
         <source>Close All</source>
         <translation>关闭所有</translation>
+    </message>
+    <message>
+        <source>Open new window</source>
+        <translation type="vanished">打开新窗口</translation>
+    </message>
+    <message>
+        <source>Undock</source>
+        <translation type="vanished">移除驻留</translation>
+    </message>
+    <message>
+        <source>Dock</source>
+        <translation type="vanished">驻留</translation>
     </message>
 </context>
 <context>
@@ -279,7 +301,7 @@
 <context>
     <name>ContainerItem</name>
     <message>
-        <location filename="../res/interfaces/dock/ContainerItem.qml" line="63"/>
+        <location filename="../res/interfaces/dock/ContainerItem.qml" line="67"/>
         <source>Click to display hidden icon</source>
         <translation>点击显示隐藏图标</translation>
     </message>
@@ -287,27 +309,27 @@
 <context>
     <name>DateTimeItem</name>
     <message>
-        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="149"/>
+        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="179"/>
         <source>12 Hour Time</source>
         <translation>12小时制</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="149"/>
+        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="179"/>
         <source>24 Hour Time</source>
         <translation>24小时制</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="157"/>
+        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="187"/>
         <source>Hide Seconds</source>
         <translation>隐藏秒</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="157"/>
+        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="187"/>
         <source>Show Seconds</source>
         <translation>显示秒</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="161"/>
+        <location filename="../res/interfaces/dock/DateTimeItem.qml" line="191"/>
         <source>Time Settings</source>
         <translation>时间设置</translation>
     </message>
@@ -423,89 +445,140 @@
 <context>
     <name>Dock</name>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="68"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="245"/>
         <source>Trash</source>
         <translation>回收站</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="69"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="246"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="586"/>
         <source>System Monitor</source>
         <translation>系统监视器</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="71"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="248"/>
         <source>Monitor</source>
         <translation>监视器</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="72"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="249"/>
         <source>Power</source>
         <translation>电源</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="73"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="250"/>
         <source>Permission Monitor</source>
         <translation>权限监视</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="74"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="251"/>
         <source>Virtual Keyboard</source>
         <translation>屏幕键盘</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="76"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="252"/>
         <source>Notify</source>
         <translation>消息通知</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="77"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="253"/>
         <source>Grand Search</source>
         <translation>全局搜索</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="79"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="254"/>
         <source>Datetime</source>
         <translation>时间</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="135"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="493"/>
         <source>Mode</source>
         <translation>模式</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="137"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="495"/>
         <source>Fashion Mode</source>
         <translation>时尚模式</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="142"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="500"/>
         <source>Efficient Mode</source>
         <translation>高效模式</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="149"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="507"/>
+        <source>Location</source>
+        <translation>位置</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="510"/>
+        <source>Top</source>
+        <translation>上</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="511"/>
+        <source>Bottom</source>
+        <translation>下</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="512"/>
+        <source>Left</source>
+        <translation>左</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="513"/>
+        <source>Right</source>
+        <translation>右</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="525"/>
         <source>Size</source>
         <translation>大小</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="152"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="528"/>
         <source>Large</source>
         <translation>大</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="157"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="533"/>
         <source>Medium</source>
         <translation>中</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="162"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="538"/>
         <source>Small</source>
         <translation>小</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="169"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="545"/>
+        <source>Status</source>
+        <translation>状态</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="548"/>
+        <source>Keep Shown</source>
+        <translation>一直显示</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="549"/>
+        <source>Keep Hidden</source>
+        <translation>一直隐藏</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="550"/>
+        <source>Smart Hide</source>
+        <translation>智能隐藏</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="562"/>
         <source>Plugins</source>
         <translation>插件</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="578"/>
+        <source>Window Split</source>
+        <translation>不合并图标</translation>
     </message>
     <message>
         <source>Sound</source>
@@ -1189,7 +1262,7 @@
 <context>
     <name>ShowDesktopItem</name>
     <message>
-        <location filename="../res/interfaces/dock/ShowDesktopItem.qml" line="26"/>
+        <location filename="../res/interfaces/dock/ShowDesktopItem.qml" line="29"/>
         <source>Show Desktop</source>
         <translation>显示桌面</translation>
     </message>
@@ -1562,42 +1635,42 @@
 <context>
     <name>SysMonitorItem</name>
     <message>
-        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="126"/>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="133"/>
         <source>Refresh</source>
         <translation>刷新</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="130"/>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="137"/>
         <source>Open System Monitor</source>
         <translation>打开系统监视器</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="134"/>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="141"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="137"/>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="144"/>
         <source>Network speed only</source>
         <translation>只显示网速</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="138"/>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="145"/>
         <source>Processor and memory only</source>
         <translation>只显示CPU、内存</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="139"/>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="146"/>
         <source>Processor, memory and network speed</source>
         <translation>显示CPU、内存和网速</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="140"/>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="147"/>
         <source>Processor, memory, network speed, battery and temperature</source>
         <translation>显示CPU、内存、网速、电池和CPU温度</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="151"/>
+        <location filename="../res/interfaces/dock/SysMonitorItem.qml" line="158"/>
         <source>Line height</source>
         <translation>行高</translation>
     </message>

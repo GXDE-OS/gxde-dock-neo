@@ -20,8 +20,8 @@ Item {
   signal dragStarted(var icon)
   signal systemDragFinished(var icon)
 
-  width: metrics.containerWidth
-  height: metrics.itemHeight
+  width: metrics.vertical ? metrics.thickness : metrics.containerWidth
+  height: metrics.vertical ? metrics.containerWidth : metrics.itemHeight
 
   onDroppingChanged: {
     if (dropping)
@@ -34,12 +34,16 @@ Item {
       popup.hidePopup()
   }
 
-  // An up arrow, 16px.
+  // An arrow, 16px, drawn pointing up and turned to point away from the
+  // screen edge, where the popup opens.
   Shape {
     visible: root.count > 0 || root.dropping
     anchors.centerIn: parent
     width: 16
     height: 16
+    rotation: root.metrics.position === "top" ? 180
+            : root.metrics.position === "left" ? 90
+            : root.metrics.position === "right" ? -90 : 0
     preferredRendererType: Shape.CurveRenderer
 
     ShapePath {

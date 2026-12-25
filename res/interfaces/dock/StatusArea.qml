@@ -5,7 +5,7 @@ import QtQuick
 // Sound, network, power and bluetooth, the original dock's system trays, in
 // its order and with its theme icons, each with the click, the menu and the
 // panel the original's plugin has.
-Row {
+DockLine {
   id: root
 
   required property DockMetrics metrics
@@ -169,7 +169,7 @@ Row {
     menu.openAt(cell.area, cell.area.mouseX, cell.area.mouseY)
   }
 
-  height: metrics.itemHeight
+  vertical: metrics.vertical
   spacing: plates ? metrics.fashionTraySpacing : 0
   // A fashion tray area stays, 0 wide when empty, so that a drag one of
   // its items carries goes on when the item changes groups.

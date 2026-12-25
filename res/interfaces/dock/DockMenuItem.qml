@@ -5,25 +5,27 @@ import QtQuick.Shapes
 import QtQuick.Templates as T
 import QtQuick.Controls.impl
 
-// An item of a DockMenu, in the look MenuLook gives. The menu draws the
+// An item of a DockMenu, in the look its menu gives. The menu draws the
 // highlight behind it.
 T.MenuItem {
   id: control
 
-  readonly property bool dtk2: MenuLook.dtk2
+  readonly property MenuLookBase look: menu && menu.look ? menu.look : MenuLook
+
+  readonly property bool dtk2: control.look.dtk2
   readonly property bool hasIcon: icon.name !== "" || icon.source.toString() !== ""
   readonly property bool iconColumn: menu && menu.hasIcons !== undefined ? menu.hasIcons : hasIcon
   readonly property bool checkColumn: menu && menu.hasCheckable !== undefined ? menu.hasCheckable : checkable
   readonly property color foreground: {
     if (highlighted && enabled)
-      return MenuLook.highlightedTextColor
-    return enabled ? MenuLook.textColor : Qt.alpha(MenuLook.textColor, 0.4)
+      return control.look.highlightedTextColor
+    return enabled ? control.look.textColor : Qt.alpha(control.look.textColor, 0.4)
   }
   // The colour of the check mark and the submenu arrow.
   readonly property color glyph: {
     if (highlighted && enabled)
-      return MenuLook.highlightedTextColor
-    if (dtk2 && !MenuLook.dark)
+      return control.look.highlightedTextColor
+    if (dtk2 && !control.look.dark)
       return "#303030"
     return foreground
   }
@@ -33,7 +35,7 @@ T.MenuItem {
 
   implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                           implicitContentWidth + leftPadding + rightPadding)
-  implicitHeight: MenuLook.itemHeight(metrics.height)
+  implicitHeight: control.look.itemHeight(metrics.height)
 
   leftPadding: dtk2 ? (iconColumn && checkColumn ? 39 : 27) : 28 + (iconColumn ? 22 : 0)
   rightPadding: dtk2 ? 30 + (subMenu ? 12 : 0) + (checkColumn ? 22 : 0)
@@ -128,19 +130,24 @@ T.MenuItem {
   }
 
   background: Item {
-    implicitWidth: MenuLook.minimumWidth
+    implicitWidth: control.look.minimumWidth
     implicitHeight: 19
 
-    IconImage {
+    // Made only for an item with an icon: an IconImage looks its name up
+    // in every icon theme on disk even when the name is empty, which made
+    // each menu slow to build.
+    Loader {
       x: control.mirrored ? control.width - control.iconCenter - width / 2
                           : control.iconCenter - width / 2
       y: Math.round((parent.height - height) / 2)
       width: 16
       height: 16
-      visible: control.hasIcon
-      name: control.icon.name
-      source: control.icon.source
-      sourceSize: Qt.size(16, 16)
+      active: control.hasIcon
+      sourceComponent: IconImage {
+        name: control.icon.name
+        source: control.icon.source
+        sourceSize: Qt.size(16, 16)
+      }
     }
   }
 }

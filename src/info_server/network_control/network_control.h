@@ -64,6 +64,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QTimer>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -382,9 +383,6 @@ class NetworkControl : public QObject {
   // Maps signal strength [0,100] to a Material Symbol icon name.
   static QString WlanIconFromStrength(int strength);
 
-  // Reads the Strength property of an AP D-Bus object.
-  static int GetApStrength(const QString& ap_path);
-
   // Converts a raw NM SSID byte array to a printable QString.
   static QString SsidToString(const QByteArray& ssid);
 
@@ -392,6 +390,16 @@ class NetworkControl : public QObject {
   static QVariant GetNmProperty(const QString& path,
       const QString& nm_interface,
       const QString& prop);
+
+  // Reads all of an interface's properties of a NetworkManager object in
+  // one call.
+  static QVariantMap GetNmProperties(const QString& path,
+      const QString& nm_interface);
+
+  // Refreshes the Wi-Fi, Ethernet and connectivity state and tells the
+  // views; RefreshSoon() does it once for a burst of changes.
+  void RefreshState();
+  void RefreshSoon();
 
  private slots:
   void OnNmPropertiesChanged(const QString& nm_interface,
@@ -425,6 +433,10 @@ class NetworkControl : public QObject {
   QString hotspot_password_;
 
   QStringList monitored_device_paths_;
+
+  // Devices change several properties at once, and NetworkManager reports
+  // them in several signals: one refresh follows them all.
+  QTimer refresh_timer_;
 
   // path of AP that a ConnectWlan() call is in flight for (if any)
   QString pending_connect_ap_path_;

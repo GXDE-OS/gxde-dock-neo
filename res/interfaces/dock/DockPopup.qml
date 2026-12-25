@@ -3,7 +3,7 @@
 import QtQuick
 import QtQuick.Controls.Gxde as Gx
 
-// A bubble above a dock item, its arrow pointing at the item, as the
+// A bubble beside a dock item, its arrow pointing at the item, as the
 // original dock's tips and previews. It is a window of its own, of tooltip
 // type: on Wayland an xdg_popup without a grab, so it never takes the
 // pointer or the keyboard from the dock; on X11 an override-redirect window.
@@ -40,19 +40,16 @@ Window {
     }
   }
 
-  // Centred above the target, kept on the screen; the arrow follows the
-  // target when the bubble is pushed aside.
+  // Beside the dock, centred on the target and kept on the screen; the
+  // arrow follows the target when the bubble is pushed aside. Its tip ends
+  // 2px off the item.
   function place() {
     if (!target || !target.Window.window)
       return
-    const anchor = target.mapToGlobal(target.width / 2, 0)
-    const screen = DockWindow.screenGeometry // qmllint disable unqualified
-    const edge = 4
-    const left = Math.round(anchor.x - width / 2)
-    x = Math.max(screen.x + edge, Math.min(left, screen.x + screen.width - width - edge))
-    // The arrow's tip ends 2px above the item.
-    y = Math.round(anchor.y - 2 - height)
-    bubble.arrowPosition = Math.round(anchor.x - x)
+    const spot = metrics.placeBeside(target, width, height, 2)
+    x = spot.x
+    y = spot.y
+    bubble.arrowPosition = spot.arrow
   }
 
   flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
@@ -66,7 +63,7 @@ Window {
   Gx.ArrowRectangle {
     id: bubble
     anchors.fill: parent
-    arrowDirection: Gx.ArrowRectangle.ArrowBottom
+    arrowDirection: root.metrics.arrowDirection
     arrowWidth: 18
     arrowHeight: 10
     radius: 6

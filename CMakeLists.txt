@@ -50,7 +50,7 @@ pkg_check_modules(WaylandClient
   IMPORTED_TARGET
 )
 
-pkg_check_modules(XCB REQUIRED xcb xcb-composite IMPORTED_TARGET)
+pkg_check_modules(XCB REQUIRED xcb xcb-composite xcb-shape xcb-xfixes IMPORTED_TARGET)
 
 pkg_check_modules(PULSE REQUIRED libpulse IMPORTED_TARGET)
 
@@ -236,6 +236,8 @@ set(DOCK_SOURCES
   src/dock/dock_actions.cc
   src/dock/plugin_settings.h
   src/dock/plugin_settings.cc
+  src/dock/smart_hide.h
+  src/dock/smart_hide.cc
   src/dock/trash_info.h
   src/dock/trash_info.cc
   src/dock/system_stats.h

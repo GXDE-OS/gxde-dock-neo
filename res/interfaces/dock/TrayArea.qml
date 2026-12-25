@@ -5,7 +5,7 @@ import QtQuick
 // The StatusNotifierItem icons of the efficient mode, each in a cell of its
 // own, behind the container that holds the icons put away.
 //
-// An icon is dragged along the row to reorder it. Dropped off the dock it
+// An icon is dragged along the dock to reorder it. Dropped off the dock it
 // goes into the container, whose popup opens as the drag starts to show
 // where; dragged from that popup back onto the dock it comes out again.
 //
@@ -14,7 +14,7 @@ import QtQuick
 // of the screen alike, where a drag of our own would depend on which of
 // our surfaces the compositor gives the pointer to. The dock's DropArea
 // reports the drag's moves and its drop here.
-Row {
+DockLine {
   id: root
 
   required property DockMetrics metrics
@@ -24,16 +24,18 @@ Row {
   // The drop landed on the dock.
   property bool droppedOnDock: false
 
-  height: metrics.itemHeight
+  vertical: metrics.vertical
 
-  // The model row of the icon in the dock under the global x, or -1.
-  function rowAt(globalX) {
+  // The model row of the icon in the dock under the global position, or
+  // -1: going by the place along the dock.
+  function rowAt(pos) {
+    const along = metrics.along(pos)
     for (let i = 0; i < icons.count; ++i) {
       const icon = icons.itemAt(i)
       if (!icon || icon.width <= 0 || icon.dragged)
         continue
-      const left = icon.mapToGlobal(0, 0).x
-      if (globalX >= left && globalX < left + icon.width)
+      const start = metrics.along(icon.mapToGlobal(0, 0))
+      if (along >= start && along < start + (metrics.vertical ? icon.height : icon.width))
         return icon.index
     }
     return -1
@@ -50,7 +52,7 @@ Row {
   // The drag moves over the dock: the icon's place follows the pointer.
   function dragMoved(pos) {
     dragOver = true
-    const row = rowAt(pos.x)
+    const row = rowAt(pos)
     const from = TrayHandler.rowOf(metrics.trayDragged) // qmllint disable unqualified
     if (row >= 0 && from >= 0 && row !== from)
       TrayHandler.move(from, row) // qmllint disable unqualified
@@ -60,8 +62,10 @@ Row {
   // the container's arrow, it stays where it was.
   function dropped(pos) {
     droppedOnDock = true
-    const corner = container.mapToGlobal(0, 0)
-    const onContainer = pos.x >= corner.x && pos.x < corner.x + container.width
+    const start = metrics.along(container.mapToGlobal(0, 0))
+    const along = metrics.along(pos)
+    const onContainer = along >= start
+                        && along < start + (metrics.vertical ? container.height : container.width)
     if (!onContainer)
       TrayHandler.setContained(metrics.trayDragged, false) // qmllint disable unqualified
   }
@@ -90,6 +94,10 @@ Row {
     delegate: TrayIcon {
       id: icon
       metrics: root.metrics
+      // A cell of the efficient mode: as tall as the dock and as wide as a
+      // tray cell, or beside a side dock the other way round.
+      cellWidth: root.metrics.vertical ? root.metrics.thickness : root.metrics.trayCellSize
+      cellHeight: root.metrics.vertical ? root.metrics.trayCellSize : root.metrics.itemHeight
       shown: is_visible && (dragged ? root.dragOver : !contained)
       systemDrag: true
       onDragStarted: root.startDrag(icon)

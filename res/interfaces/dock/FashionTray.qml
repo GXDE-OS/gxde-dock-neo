@@ -7,15 +7,23 @@ import QtQuick.Shapes
 // plates, a group of held icons behind a splitter of its own, and the
 // arrow button that folds the tray.
 //
-// Folded, only the held icons stay, right of the button, and an icon that
+// Folded, only the held icons stay, after the button, and an icon that
 // asks for attention shows next to them for a while. Dragging an icon
 // reorders it, and moves it between the held and the other icons.
+//
+// Positions are worked out along the dock: left to right above or below
+// the screen, top to bottom beside it.
 Item {
   id: root
 
   required property DockMetrics metrics
 
   readonly property bool expanded: TrayHandler.expanded // qmllint disable unqualified
+  readonly property bool vertical: metrics.vertical
+  // The size of an item along the dock.
+  function length(item) {
+    return vertical ? item.height : item.width
+  }
   readonly property int cell: metrics.fashionTrayCell
   readonly property int spacing: metrics.fashionTraySpacing
   // The icon shown by the folded tray because it asks for attention.
@@ -29,22 +37,28 @@ Item {
       return 0
     return w + (full > w ? spacing * w / full : spacing)
   }
-  readonly property real normalX: leftSplitter.width + spacing
-  readonly property real afterNormal: normalX + gapped(normalClip.width, normalRow.width)
-  readonly property real afterSplitter: afterNormal + gapped(holdSplitter.width, 2)
+  readonly property real normalX: 2 + spacing
+  readonly property real afterNormal: normalX + gapped(normalClip.length, length(normalRow))
+  readonly property real afterSplitter: afterNormal + gapped(holdSplitter.length, 2)
   readonly property real holdX: expanded ? afterSplitter
-                                         : afterSplitter + foldButton.width + spacing
-  readonly property real controlX: expanded ? afterSplitter + gapped(heldRow.width)
+                                         : afterSplitter + cell + spacing
+  readonly property real controlX: expanded ? afterSplitter + gapped(length(heldRow))
                                             : afterSplitter
-  readonly property real attentionX: expanded || heldRow.width === 0
-    ? controlX + foldButton.width + spacing
-    : holdX + heldRow.width + spacing
-  readonly property real rightX: attentionX + gapped(attentionRow.width)
+  readonly property real attentionX: expanded || length(heldRow) === 0
+    ? controlX + cell + spacing
+    : holdX + length(heldRow) + spacing
+  readonly property real rightX: attentionX + gapped(length(attentionRow))
+  readonly property int trayLength: Math.round(rightX) + 2
 
-  implicitWidth: Math.round(rightX) + rightSplitter.width
-  implicitHeight: metrics.itemHeight
+  implicitWidth: vertical ? metrics.thickness : trayLength
+  implicitHeight: vertical ? trayLength : metrics.itemHeight
   width: implicitWidth
   height: implicitHeight
+
+  // Where a child goes across the tray, to be centred.
+  function acrossCentre(item) {
+    return Math.round(((vertical ? width : height) - (vertical ? item.width : item.height)) / 2)
+  }
 
   // While folded, one icon asking for attention at a time shows, for 3s
   // at least before another one may take its place.
@@ -75,31 +89,36 @@ Item {
 
   Rectangle {
     id: leftSplitter
-    width: 2
-    height: Math.round(parent.height * 0.8)
-    anchors.verticalCenter: parent.verticalCenter
+    width: root.vertical ? Math.round(parent.width * 0.8) : 2
+    height: root.vertical ? 2 : Math.round(parent.height * 0.8)
+    x: root.vertical ? root.acrossCentre(this) : 0
+    y: root.vertical ? 0 : root.acrossCentre(this)
     color: Qt.rgba(1, 1, 1, 0.1)
   }
 
   // The icons that fold away. Folding narrows them into the button.
   Item {
     id: normalClip
-    x: root.normalX
-    height: parent.height
+    property real length: root.expanded ? root.length(normalRow) : 0
+    x: root.vertical ? 0 : root.normalX
+    y: root.vertical ? root.normalX : 0
+    width: root.vertical ? parent.width : length
+    height: root.vertical ? length : parent.height
     clip: true
-    width: root.expanded ? normalRow.width : 0
 
-    Behavior on width {
+    Behavior on length {
       NumberAnimation {
         duration: root.metrics.fashionTrayFoldDuration
         easing.type: Easing.OutCubic
       }
     }
 
-    Row {
+    DockLine {
       id: normalRow
-      x: Math.round(normalClip.width - width)
-      height: parent.height
+      vertical: root.vertical
+      // Folding slides the icons towards the button.
+      x: root.vertical ? root.acrossCentre(this) : Math.round(normalClip.width - width)
+      y: root.vertical ? Math.round(normalClip.height - height) : root.acrossCentre(this)
       spacing: root.spacing
 
       Repeater {
@@ -108,7 +127,6 @@ Item {
         delegate: TrayIcon {
           id: icon
           metrics: root.metrics
-          y: Math.round((root.height - height) / 2)
           shown: is_visible && !held && service !== root.attentionService
           cellWidth: root.cell
           cellHeight: root.cell
@@ -136,13 +154,17 @@ Item {
   // and beckons while an icon is dragged.
   Item {
     id: holdSplitter
-    x: Math.round(root.afterNormal)
-    visible: width > 0
-    width: root.expanded ? 2 : 0
-    height: parent.height
+    property real length: root.expanded ? 2 : 0
+    // Across the tray.
+    readonly property real span: root.vertical ? width : height
+    x: root.vertical ? 0 : Math.round(root.afterNormal)
+    y: root.vertical ? Math.round(root.afterNormal) : 0
+    visible: length > 0
+    width: root.vertical ? parent.width : length
+    height: root.vertical ? length : parent.height
     clip: true
 
-    Behavior on width {
+    Behavior on length {
       NumberAnimation {
         duration: root.metrics.fashionTrayFoldDuration
         easing.type: Easing.OutCubic
@@ -151,9 +173,11 @@ Item {
 
     Rectangle {
       id: holdLine
+      // How far it reaches across the tray, as a share of it.
+      property real reach: 0.3
       anchors.centerIn: parent
-      width: 2
-      height: Math.round(holdSplitter.height * 0.3)
+      width: root.vertical ? Math.round(holdSplitter.span * reach) : 2
+      height: root.vertical ? 2 : Math.round(holdSplitter.span * reach)
       color: "white"
       opacity: 0.1
     }
@@ -163,32 +187,27 @@ Item {
       loops: Animation.Infinite
       onRunningChanged: {
         if (!running) {
-          holdLine.height = Math.round(holdSplitter.height * 0.3)
+          holdLine.reach = 0.3
           holdLine.opacity = 0.1
         }
       }
       ParallelAnimation {
-        NumberAnimation {
-          target: holdLine; property: "height"
-          to: Math.round(holdSplitter.height * 0.5); duration: 500
-        }
+        NumberAnimation { target: holdLine; property: "reach"; to: 0.5; duration: 500 }
         NumberAnimation { target: holdLine; property: "opacity"; to: 0.3; duration: 500 }
       }
       ParallelAnimation {
-        NumberAnimation {
-          target: holdLine; property: "height"
-          to: Math.round(holdSplitter.height * 0.3); duration: 500
-        }
+        NumberAnimation { target: holdLine; property: "reach"; to: 0.3; duration: 500 }
         NumberAnimation { target: holdLine; property: "opacity"; to: 0.1; duration: 500 }
       }
     }
   }
 
   // The held icons.
-  Row {
+  DockLine {
     id: heldRow
-    x: Math.round(root.holdX)
-    height: parent.height
+    vertical: root.vertical
+    x: root.vertical ? root.acrossCentre(this) : Math.round(root.holdX)
+    y: root.vertical ? Math.round(root.holdX) : root.acrossCentre(this)
     spacing: root.spacing
 
     Repeater {
@@ -197,7 +216,6 @@ Item {
       delegate: TrayIcon {
         id: heldIcon
         metrics: root.metrics
-        y: Math.round((root.height - height) / 2)
         shown: is_visible && held
         cellWidth: root.cell
         cellHeight: root.cell
@@ -222,10 +240,10 @@ Item {
   // dark arrow while folded.
   Item {
     id: foldButton
-    x: Math.round(root.controlX)
+    x: root.vertical ? root.acrossCentre(this) : Math.round(root.controlX)
+    y: root.vertical ? Math.round(root.controlX) : root.acrossCentre(this)
     width: root.cell
     height: root.cell
-    anchors.verticalCenter: parent.verticalCenter
 
     Rectangle {
       readonly property real grey: (controlArea.pressed ? 20
@@ -237,11 +255,13 @@ Item {
                                           : controlArea.containsMouse ? 0.6 : 0.5)
     }
 
-    // A 9px chevron, pointing where the icons go.
+    // A 9px chevron, pointing where the icons go: drawn for a row, turned
+    // for a column.
     Shape {
       anchors.centerIn: parent
       width: 9
       height: 9
+      rotation: root.vertical ? 90 : 0
       preferredRendererType: Shape.CurveRenderer
 
       ShapePath {
@@ -273,17 +293,17 @@ Item {
     }
   }
 
-  Row {
+  DockLine {
     id: attentionRow
-    x: Math.round(root.attentionX)
-    height: parent.height
+    vertical: root.vertical
+    x: root.vertical ? root.acrossCentre(this) : Math.round(root.attentionX)
+    y: root.vertical ? Math.round(root.attentionX) : root.acrossCentre(this)
 
     Repeater {
       model: TrayHandler // qmllint disable unqualified
 
       delegate: TrayIcon {
         metrics: root.metrics
-        y: Math.round((root.height - height) / 2)
         shown: is_visible && service === root.attentionService
         cellWidth: root.cell
         cellHeight: root.cell
@@ -295,10 +315,10 @@ Item {
 
   Rectangle {
     id: rightSplitter
-    x: Math.round(root.rightX)
-    width: 2
-    height: Math.round(parent.height * 0.8)
-    anchors.verticalCenter: parent.verticalCenter
+    width: root.vertical ? Math.round(parent.width * 0.8) : 2
+    height: root.vertical ? 2 : Math.round(parent.height * 0.8)
+    x: root.vertical ? root.acrossCentre(this) : Math.round(root.rightX)
+    y: root.vertical ? Math.round(root.rightX) : root.acrossCentre(this)
     color: Qt.rgba(1, 1, 1, 0.1)
   }
 
@@ -321,19 +341,21 @@ Item {
   }
 
   // Which group a drop at the global position joins: "held", "normal",
-  // or "" outside the tray. Open, the icons fold away from the left
+  // or "" outside the tray. Open, the icons fold away from the first
   // splitter to the held group's splitter, the held ones from there to
   // the button; folded, the held ones follow the button.
   function groupAt(pos) {
     const p = mapFromGlobal(pos.x, pos.y)
-    if (p.y < 0 || p.y >= height)
+    const along = vertical ? p.y : p.x
+    const across = vertical ? p.x : p.y
+    if (across < 0 || across >= (vertical ? width : height))
       return ""
     if (expanded) {
-      if (p.x >= leftSplitter.width && p.x < holdSplitter.x)
+      if (along >= 2 && along < afterNormal)
         return "normal"
-      if (p.x >= holdSplitter.x && p.x < foldButton.x)
+      if (along >= afterNormal && along < controlX)
         return "held"
-    } else if (p.x >= foldButton.x + foldButton.width && p.x < attentionX) {
+    } else if (along >= controlX + cell && along < attentionX) {
       return "held"
     }
     return ""

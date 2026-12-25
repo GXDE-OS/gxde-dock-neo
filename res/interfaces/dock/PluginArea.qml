@@ -8,7 +8,7 @@ import QtQuick.Shapes
 // the system monitors and grand search, in the original's order. Each shows
 // when it is turned on and, for those that start something, when that is
 // installed.
-Row {
+DockLine {
   id: root
 
   required property DockMetrics metrics
@@ -65,7 +65,7 @@ Row {
          + "    ↑ " + rate(SystemStats.upRate)
   }
 
-  height: metrics.itemHeight
+  vertical: metrics.vertical
 
   Timer {
     interval: 500
