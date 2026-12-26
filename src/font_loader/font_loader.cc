@@ -37,9 +37,10 @@ QFont FontLoader::GetOutlinedMaterialSymbolFont() {
     LOG(INFO) << absl::StrCat("Outlined material symbol font has been loaded.");
   }
 
-  QString family_gen =
-    QFontDatabase::applicationFontFamilies(outlined_symbol_id_).at(0);
-  return QFont(family_gen);
+  // The fonts are no longer embedded (the dock never shows the panels that
+  // used them): without one, the default font.
+  const QStringList families = QFontDatabase::applicationFontFamilies(outlined_symbol_id_);
+  return families.isEmpty() ? QFont() : QFont(families.first());
 }
 
 QFont FontLoader::GetRoundedMaterialSymbolFont() {
@@ -51,9 +52,10 @@ QFont FontLoader::GetRoundedMaterialSymbolFont() {
     LOG(INFO) << absl::StrCat("Rounded material symbol font has been loaded.");
   }
 
-  QString family_gen =
-    QFontDatabase::applicationFontFamilies(rounded_symbol_id_).at(0);
-  return QFont(family_gen);
+  // The fonts are no longer embedded (the dock never shows the panels that
+  // used them): without one, the default font.
+  const QStringList families = QFontDatabase::applicationFontFamilies(rounded_symbol_id_);
+  return families.isEmpty() ? QFont() : QFont(families.first());
 }
 
 QFont FontLoader::GetSharpMaterialSymbolFont() {
@@ -65,9 +67,10 @@ QFont FontLoader::GetSharpMaterialSymbolFont() {
     LOG(INFO) << absl::StrCat("Sharp material symbol font has been loaded.");
   }
 
-  QString family_gen =
-    QFontDatabase::applicationFontFamilies(sharp_symbol_id_).at(0);
-  return QFont(family_gen);
+  // The fonts are no longer embedded (the dock never shows the panels that
+  // used them): without one, the default font.
+  const QStringList families = QFontDatabase::applicationFontFamilies(sharp_symbol_id_);
+  return families.isEmpty() ? QFont() : QFont(families.first());
 }
 
 }  // namespace loader

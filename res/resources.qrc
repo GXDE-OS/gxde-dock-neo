@@ -1,9 +1,4 @@
 <RCC>
-    <qresource prefix="/m3qw/fonts">
-        <file>fonts/material-symbols/material_symbol_rounded.ttf</file>
-        <file>fonts/material-symbols/material_symbol_outlined.ttf</file>
-        <file>fonts/material-symbols/material_symbol_sharp.ttf</file>
-    </qresource>
     <qresource prefix="/translations">
         <file>translations/HuskyPanel_zh_CN.qm</file>
         <file>translations/bar.locale</file>

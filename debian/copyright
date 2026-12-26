@@ -6,9 +6,10 @@ Comment:
  The gxde-dock binary statically links Abseil, Material Color Utilities and
  QWindowKit (Apache-2.0), the vendored libdbusmenu-lxqt (LGPL-2+), and, where
  the system LayerShellQt is older than 6.4, the vendored layer-shell-qt
- (LGPL-2.1 or LGPL-3 or LicenseRef-KDE-Accepted-LGPL); it embeds the Material
- Symbols fonts (Apache-2.0). The complete corresponding source, which the LGPL
- requires for relinking a statically linked work, is this source package.
+ (LGPL-2.1 or LGPL-3 or LicenseRef-KDE-Accepted-LGPL). The Material Symbols
+ fonts (Apache-2.0) are in the source only; the binary does not embed them.
+ The complete corresponding source, which the LGPL requires for relinking a
+ statically linked work, is this source package.
  Extra CMake Modules, qmsetup, syscmdline and Google Test are used only to
  build; pavucontrol-qt is not built. See lib/3rdparty/VERSION.md for the
  vendored versions and the local changes to them.

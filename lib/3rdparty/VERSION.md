@@ -5,7 +5,7 @@
 * Abseil, Material Color Utility, QWindowKit: Apache-2.0, always. | 始终编入。
 * libdbusmenu-lxqt: LGPL-2.0-or-later, with `-DUSE_VENDORED_LIBS=ON` or `-DDEBIAN_PRESET=ON`. | 仅在传入这两个选项之一时编入。
 * Layershell-Qt: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL, with `-DUSE_VENDORED_LIBS=ON`, or `-DDEBIAN_PRESET=ON` where the system LayerShellQt is older than 6.4. | 仅在传入`-DUSE_VENDORED_LIBS=ON`，或系统LayerShellQt低于6.4且传入`-DDEBIAN_PRESET=ON`时编入。
-* Material Symbols fonts (`res/fonts/material-symbols`): Apache-2.0, embedded as resources. | 作为资源嵌入。
+* Material Symbols fonts (`res/fonts/material-symbols`, Apache-2.0) stay in the source tree only and are no longer embedded. | 仅保留在源码树中，不再作为资源嵌入。
 
 Extra CMake Modules, Qmsetup, Syscmdline and Google Test are used only to build; PAUVControl-Qt is not built. Their sources keep their own license files. | Extra CMake Modules、Qmsetup、Syscmdline和Google Test仅用于构建，PAUVControl-Qt未参与构建，它们的源码均保留各自的许可证文件。
 ## Layershell-Qt
