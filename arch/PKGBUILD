@@ -1,7 +1,7 @@
 # Maintainer: CharOfString <root@charofstring.cc>
 
 pkgname=gxde-dock-neo
-pkgver=1.0.3
+pkgver=1.0.4
 pkgrel=1
 pkgdesc="GXDE dock, rewritten in Qt 6 and QML"
 arch=('x86_64' 'aarch64')
