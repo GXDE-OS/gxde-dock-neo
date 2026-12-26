@@ -13,6 +13,7 @@ DockLine {
 
   required property DockMetrics metrics
   readonly property bool fashion: metrics.fashion
+  readonly property bool holdsCells: true
 
   // qmllint disable unqualified
 

@@ -30,9 +30,10 @@ Item {
 
   // Efficient mode's cell is as wide as a side dock, and as tall as a
   // tray cell is wide.
-  implicitWidth: fashion ? metrics.itemWidth
+  implicitWidth: fashion ? metrics.cellWidth
                : metrics.vertical ? metrics.thickness : metrics.trayCellSize
-  implicitHeight: fashion || !metrics.vertical ? metrics.itemHeight : metrics.trayCellSize
+  implicitHeight: fashion || !metrics.vertical ? metrics.cellHeight : metrics.trayCellSize
+  readonly property bool squeezable: fashion
 
   // Efficient mode's hover.
   Rectangle {

@@ -38,8 +38,9 @@ Item {
   signal dragMoved(point pos)
   signal dragEnded(point pos)
 
-  implicitWidth: metrics.itemWidth
-  implicitHeight: metrics.itemHeight
+  readonly property bool squeezable: true
+  implicitWidth: metrics.cellWidth
+  implicitHeight: metrics.cellHeight
 
   // Efficient mode cell.
   Rectangle {

@@ -3,10 +3,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// A digit of seven segments, as an LCD clock shows it: the fashion clock's
-// face. The outer segments are trapezoids and the middle one a hexagon;
-// where two meet, their ends are cut at 45° and kept a hair apart. Each is a
-// ninth of the height thick.
+// Clock fontface
 Shape {
   id: root
 
