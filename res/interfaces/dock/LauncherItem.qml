@@ -12,6 +12,11 @@ Item {
   implicitWidth: metrics.cellWidth
   implicitHeight: metrics.cellHeight
 
+  ItemLight {
+    metrics: root.metrics
+    hovered: area.containsMouse
+  }
+
   DockIcon {
     anchors.centerIn: parent
     size: root.metrics.launcherIconSize

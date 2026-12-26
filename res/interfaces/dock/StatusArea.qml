@@ -185,6 +185,8 @@ DockLine {
     width: wanted ? implicitWidth : 0
     metrics: root.metrics
     plate: root.plates
+    sortPlugin: pluginName
+    sortName: itemKey !== "" ? "pos_" + itemKey : ""
     dragged: root.plates && root.metrics.trayDragged === "plugin/" + pluginName + "/" + itemKey
     onDragStarted: (pos) => root.cellDragStarted(cell, pos)
     onDragMoved: (pos) => root.cellDragMoved(cell, pos)
@@ -194,6 +196,7 @@ DockLine {
   Cell {
     id: soundCell
     pluginName: "sound"
+    sortDefaults: [1, 1]
     itemKey: "sound-item-key"
     wanted: root.metrics.pluginOn(pluginName) && root.inGroup(pluginName, itemKey)
     iconName: root.volumeIcon()
@@ -225,6 +228,7 @@ DockLine {
   Cell {
     id: wirelessCell
     pluginName: "network"
+    sortDefaults: [2, 2]
     itemKey: NetworkHandler.selectedWlanDevice
     wanted: NetworkHandler.showWlanIcon && root.metrics.pluginOn(pluginName)
             && root.inGroup(pluginName, itemKey)
@@ -252,6 +256,7 @@ DockLine {
   Cell {
     id: wiredCell
     pluginName: "network"
+    sortDefaults: [2, 2]
     itemKey: root.ethernet ? root.ethernet.path : ""
     wanted: NetworkHandler.showEthernetIcon && root.metrics.pluginOn(pluginName)
             && root.inGroup(pluginName, itemKey)
@@ -286,6 +291,7 @@ DockLine {
   Cell {
     id: powerCell
     pluginName: "power"
+    sortDefaults: [3, 3]
     itemKey: "power"
     wanted: root.battery !== null && root.metrics.pluginOn(pluginName)
             && root.inGroup(pluginName, itemKey)
@@ -309,6 +315,7 @@ DockLine {
   Cell {
     id: bluetoothCell
     pluginName: "bluetooth"
+    sortDefaults: [3, 3]
     itemKey: "bluetooth"
     wanted: BluetoothHandler.adapters.length > 0 && root.metrics.pluginOn(pluginName)
             && root.inGroup(pluginName, itemKey)

@@ -3,7 +3,8 @@
 import QtQuick
 
 // Pointer handling shared by every dock item: hover state, a delayed tip,
-// and clicks forwarded by button.
+// clicks forwarded by button, and for an item that can be dragged, the
+// drag passed on to the dock.
 MouseArea {
   id: root
 
@@ -13,6 +14,11 @@ MouseArea {
   property bool tipEnabled: true
   // Set by an item that dragged with the press, so its release is no click.
   property bool suppressClick: false
+  // The item a drag with the left button moves, reported through the
+  // metrics; none, and the area leaves drags alone.
+  property Item dragItem: null
+  property point dragPressPos
+  property bool dragActive: false
 
   signal leftClicked()
   signal middleClicked()
@@ -64,11 +70,40 @@ MouseArea {
     }
   }
 
-  onPressed: {
+  onPressed: (mouse) => {
     hideTip()
     // A drag released away from the item leaves no click to clear it.
     suppressClick = false
+    dragPressPos = Qt.point(mouse.x, mouse.y)
   }
+
+  onPositionChanged: (mouse) => {
+    if (!dragItem)
+      return
+    const global = mapToGlobal(mouse.x, mouse.y)
+    if (dragActive) {
+      metrics.itemDragMoved(dragItem, global)
+      return
+    }
+    if (!(pressedButtons & Qt.LeftButton))
+      return
+    if (Math.abs(mouse.x - dragPressPos.x) + Math.abs(mouse.y - dragPressPos.y)
+        > metrics.dragThreshold) {
+      dragActive = true
+      suppressClick = true
+      hideTip()
+      metrics.itemDragStarted(dragItem, global)
+    }
+  }
+
+  function endDrag(x, y) {
+    if (!dragActive)
+      return
+    dragActive = false
+    metrics.itemDragEnded(dragItem, mapToGlobal(x, y))
+  }
+  onReleased: (mouse) => endDrag(mouse.x, mouse.y)
+  onCanceled: endDrag(mouseX, mouseY)
 
   Timer {
     id: tipTimer

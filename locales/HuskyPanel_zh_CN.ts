@@ -93,37 +93,37 @@
 <context>
     <name>AppItem</name>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="283"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="294"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="283"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="294"/>
         <source>Launch</source>
         <translation>启动</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="297"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="308"/>
         <source>Remove from dock</source>
         <translation>从任务栏移除</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="297"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="308"/>
         <source>Keep in dock</source>
         <translation>驻留到任务栏</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="301"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="312"/>
         <source>All Windows</source>
         <translation>所有窗口</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="310"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="321"/>
         <source>Force Quit</source>
         <translation>强制退出</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/AppItem.qml" line="316"/>
+        <location filename="../res/interfaces/dock/AppItem.qml" line="327"/>
         <source>Close All</source>
         <translation>关闭所有</translation>
     </message>
@@ -445,138 +445,148 @@
 <context>
     <name>Dock</name>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="245"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="254"/>
         <source>Trash</source>
         <translation>回收站</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="246"/>
-        <location filename="../res/interfaces/dock/Dock.qml" line="586"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="255"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="645"/>
         <source>System Monitor</source>
         <translation>系统监视器</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="248"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="257"/>
         <source>Monitor</source>
         <translation>监视器</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="249"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="258"/>
         <source>Power</source>
         <translation>电源</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="250"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="259"/>
         <source>Permission Monitor</source>
         <translation>权限监视</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="251"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="260"/>
         <source>Virtual Keyboard</source>
         <translation>屏幕键盘</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="252"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="261"/>
         <source>Notify</source>
         <translation>消息通知</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="253"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="262"/>
         <source>Grand Search</source>
         <translation>全局搜索</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="254"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="263"/>
         <source>Datetime</source>
         <translation>时间</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="493"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="541"/>
         <source>Mode</source>
         <translation>模式</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="495"/>
-        <source>Fashion Mode</source>
-        <translation>时尚模式</translation>
+        <location filename="../res/interfaces/dock/Dock.qml" line="545"/>
+        <source>Fashion Mode (GXDE)</source>
+        <translation>时尚模式 (GXDE)</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="500"/>
-        <source>Efficient Mode</source>
-        <translation>高效模式</translation>
+        <location filename="../res/interfaces/dock/Dock.qml" line="546"/>
+        <source>Fashion Mode (Original)</source>
+        <translation>时尚模式 (原版)</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="507"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="547"/>
+        <source>Efficient Mode (GXDE)</source>
+        <translation>高效模式 (GXDE)</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="548"/>
+        <source>Efficient Mode (Original)</source>
+        <translation>高效模式 (原版)</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="566"/>
         <source>Location</source>
         <translation>位置</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="510"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="569"/>
         <source>Top</source>
         <translation>上</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="511"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="570"/>
         <source>Bottom</source>
         <translation>下</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="512"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="571"/>
         <source>Left</source>
         <translation>左</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="513"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="572"/>
         <source>Right</source>
         <translation>右</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="525"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="584"/>
         <source>Size</source>
         <translation>大小</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="528"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="587"/>
         <source>Large</source>
         <translation>大</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="533"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="592"/>
         <source>Medium</source>
         <translation>中</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="538"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="597"/>
         <source>Small</source>
         <translation>小</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="545"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="604"/>
         <source>Status</source>
         <translation>状态</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="548"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="607"/>
         <source>Keep Shown</source>
         <translation>一直显示</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="549"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="608"/>
         <source>Keep Hidden</source>
         <translation>一直隐藏</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="550"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="609"/>
         <source>Smart Hide</source>
         <translation>智能隐藏</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="562"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="621"/>
         <source>Plugins</source>
         <translation>插件</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/Dock.qml" line="578"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="637"/>
         <source>Window Split</source>
         <translation>不合并图标</translation>
     </message>
@@ -669,7 +679,7 @@
 <context>
     <name>LauncherItem</name>
     <message>
-        <location filename="../res/interfaces/dock/LauncherItem.qml" line="25"/>
+        <location filename="../res/interfaces/dock/LauncherItem.qml" line="30"/>
         <source>Launcher</source>
         <translation>启动器</translation>
     </message>
@@ -1678,27 +1688,27 @@
 <context>
     <name>TrashItem</name>
     <message>
-        <location filename="../res/interfaces/dock/TrashItem.qml" line="35"/>
+        <location filename="../res/interfaces/dock/TrashItem.qml" line="40"/>
         <source>Trash</source>
         <translation>回收站</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/TrashItem.qml" line="36"/>
+        <location filename="../res/interfaces/dock/TrashItem.qml" line="41"/>
         <source>Trash - %1 file</source>
         <translation>回收站 - %1个文件</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/TrashItem.qml" line="37"/>
+        <location filename="../res/interfaces/dock/TrashItem.qml" line="42"/>
         <source>Trash - %1 files</source>
         <translation>回收站 - %1个文件</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/TrashItem.qml" line="62"/>
+        <location filename="../res/interfaces/dock/TrashItem.qml" line="67"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../res/interfaces/dock/TrashItem.qml" line="67"/>
+        <location filename="../res/interfaces/dock/TrashItem.qml" line="72"/>
         <source>Empty</source>
         <translation>清空</translation>
     </message>

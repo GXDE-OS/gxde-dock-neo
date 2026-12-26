@@ -24,6 +24,11 @@ Item {
   // The original plugin's name and item key, which its settings go by.
   property string pluginName
   property string itemKey
+  // Its place in a row the user orders, as PluginItem keeps it. Plates have
+  // drags of their own.
+  property string sortPlugin: ""
+  property string sortName: ""
+  property var sortDefaults: [1, 1]
   // Whether the item can be dragged; only plates are.
   readonly property bool draggable: plate
   // Set while the item is dragged: its place stays empty.
@@ -122,6 +127,7 @@ Item {
     anchors.fill: parent
     metrics: root.metrics
     acceptedButtons: Qt.LeftButton | Qt.RightButton
+    dragItem: !root.plate && root.sortPlugin !== "" ? root : null
     onLeftClicked: root.clicked()
     onRightClicked: root.rightClicked()
     onWheel: (wheel) => {

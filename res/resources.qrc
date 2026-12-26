@@ -17,6 +17,8 @@
         <file>interfaces/dock/DockItemArea.qml</file>
         <file>interfaces/dock/DockLine.qml</file>
         <file>interfaces/dock/DockShadow.qml</file>
+        <file>interfaces/dock/ItemLight.qml</file>
+        <file>interfaces/dock/GlassRim.qml</file>
         <file>interfaces/dock/DockTip.qml</file>
         <file>interfaces/dock/ChoiceMenuItem.qml</file>
         <file>interfaces/dock/DockMenu.qml</file>
@@ -33,6 +35,7 @@
         <file>interfaces/dock/TrashItem.qml</file>
         <file>interfaces/dock/PluginItem.qml</file>
         <file>interfaces/dock/PluginArea.qml</file>
+        <file>interfaces/dock/PluginRow.qml</file>
         <file>interfaces/dock/SysMonitorItem.qml</file>
         <file>interfaces/dock/MenuLook.qml</file>
         <file>interfaces/dock/MenuLookBase.qml</file>

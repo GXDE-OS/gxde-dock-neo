@@ -8,6 +8,9 @@ Item {
   id: root
 
   required property DockMetrics metrics
+  property string sortPlugin: "trash"
+  property string sortName: "pos_trash"
+  property var sortDefaults: [-1, -1]
 
   // qmllint disable unqualified
   readonly property int count: TrashInfo.count
@@ -16,6 +19,11 @@ Item {
   readonly property bool squeezable: true
   implicitWidth: metrics.cellWidth
   implicitHeight: metrics.cellHeight
+
+  ItemLight {
+    metrics: root.metrics
+    hovered: area.containsMouse
+  }
 
   Image {
     anchors.centerIn: parent
@@ -37,6 +45,7 @@ Item {
            : root.count === 1 ? qsTr("Trash - %1 file").arg(root.count)
            : qsTr("Trash - %1 files").arg(root.count)
     acceptedButtons: Qt.LeftButton | Qt.RightButton
+    dragItem: root
     onLeftClicked: TrashInfo.open() // qmllint disable unqualified
     onRightClicked: menu.openAt(area, area.mouseX, area.mouseY)
   }

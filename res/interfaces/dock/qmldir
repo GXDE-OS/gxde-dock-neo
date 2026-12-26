@@ -11,6 +11,8 @@ DockIcon 1.0 DockIcon.qml
 DockItemArea 1.0 DockItemArea.qml
 DockLine 1.0 DockLine.qml
 DockShadow 1.0 DockShadow.qml
+ItemLight 1.0 ItemLight.qml
+GlassRim 1.0 GlassRim.qml
 DockMenuItem 1.0 DockMenuItem.qml
 DockMenu 1.0 DockMenu.qml
 DockMenuSeparator 1.0 DockMenuSeparator.qml
@@ -40,4 +42,5 @@ FashionNotifyItem 1.0 FashionNotifyItem.qml
 TrashItem 1.0 TrashItem.qml
 PluginItem 1.0 PluginItem.qml
 PluginArea 1.0 PluginArea.qml
+PluginRow 1.0 PluginRow.qml
 SysMonitorItem 1.0 SysMonitorItem.qml

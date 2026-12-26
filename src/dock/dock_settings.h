@@ -17,6 +17,8 @@ namespace dock {
  *
  * @details @c com.deepin.dde.dock holds the display mode, icon size, the
  *          docked apps, the position, the hide mode and window splitting; @c com.deepin.dde.appearance holds the panel opacity.
+ *          Whether the dock wears its modern look is this dock's own, kept
+ *          in its settings file: the original knows no such mode.
  *          A missing schema is not an error: the defaults below apply and
  *          changes live only for the session.
  */
@@ -24,6 +26,8 @@ class DockSettings : public QObject {
   Q_OBJECT
   Q_PROPERTY(bool fashionMode READ FashionMode WRITE SetFashionMode
     NOTIFY DisplayModeChanged)
+  /// The modern look of either mode.
+  Q_PROPERTY(bool modern READ Modern WRITE SetModern NOTIFY ModernChanged)
   Q_PROPERTY(int iconSize READ IconSize WRITE SetIconSize
     NOTIFY IconSizeChanged)
   Q_PROPERTY(qreal opacity READ Opacity NOTIFY OpacityChanged)
@@ -49,6 +53,9 @@ class DockSettings : public QObject {
   bool FashionMode() const { return fashion_mode_; }
   void SetFashionMode(bool fashion);
 
+  bool Modern() const { return modern_; }
+  void SetModern(bool modern);
+
   int IconSize() const { return icon_size_; }
   void SetIconSize(int size);
 
@@ -69,6 +76,7 @@ class DockSettings : public QObject {
 
  signals:
   void DisplayModeChanged();
+  void ModernChanged();
   void IconSizeChanged();
   void OpacityChanged();
   void DockedAppsChanged();
@@ -96,6 +104,7 @@ class DockSettings : public QObject {
   GSettings* appearance_gsettings_ = nullptr;
 
   bool fashion_mode_ = false;
+  bool modern_ = false;
   int icon_size_ = kIconSizeMedium;
   qreal opacity_ = 0.4;
   QStringList docked_apps_;
