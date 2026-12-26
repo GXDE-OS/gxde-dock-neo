@@ -13,8 +13,9 @@ Item {
   readonly property int count: TrashInfo.count
   // qmllint enable unqualified
 
-  implicitWidth: metrics.itemWidth
-  implicitHeight: metrics.itemHeight
+  readonly property bool squeezable: true
+  implicitWidth: metrics.cellWidth
+  implicitHeight: metrics.cellHeight
 
   Image {
     anchors.centerIn: parent

@@ -58,11 +58,13 @@ Item {
 
   // Whole pixels: a fractional width would shift every item after it off
   // the pixel grid and blur the 1px lines of the symbolic icons.
-  implicitWidth: metrics.fashion ? metrics.itemWidth
+  implicitWidth: metrics.fashion ? metrics.cellWidth
                : metrics.vertical ? metrics.thickness
                : Math.ceil(textBlock.implicitWidth) + 20
-  implicitHeight: metrics.fashion || !metrics.vertical ? metrics.itemHeight
+  implicitHeight: metrics.fashion || !metrics.vertical ? metrics.cellHeight
                 : Math.ceil(textBlock.implicitHeight) + 10
+
+  readonly property bool squeezable: metrics.fashion
 
   Timer {
     // Each second, for the seconds and the tip; texts that did not change

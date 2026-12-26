@@ -51,9 +51,13 @@ QtObject {
   // every edge, as in the original: along the left or right edge the dock
   // is as wide as an item.
   readonly property int thickness: vertical ? itemWidth : itemHeight
-  readonly property int appIconSize: Math.round(Math.min(itemWidth, itemHeight)
+
+  property int squeeze: 0
+  readonly property int cellWidth: itemWidth - (fashion && !vertical ? squeeze : 0)
+  readonly property int cellHeight: itemHeight - (fashion && vertical ? squeeze : 0)
+  readonly property int appIconSize: Math.round(Math.min(cellWidth, cellHeight)
                                                 * (fashion ? 0.8 : 0.7))
-  readonly property int launcherIconSize: Math.round(Math.min(itemWidth, itemHeight)
+  readonly property int launcherIconSize: Math.round(Math.min(cellWidth, cellHeight)
                                                      * (fashion ? 0.8 : 0.7))
   // Tray and system items of the efficient mode.
   readonly property int trayCellSize: 26

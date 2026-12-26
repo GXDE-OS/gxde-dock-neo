@@ -24,6 +24,7 @@ Window {
     opacity: DockSettings.opacity
     position: DockSettings.position
     // qmllint enable unqualified
+    squeeze: root.fashionSqueeze
   }
 
   readonly property string edge: dockMetrics.position
@@ -38,6 +39,39 @@ Window {
   readonly property int windowLength: vertical ? screenGeometry.height : screenGeometry.width
   readonly property int fashionLength: vertical ? fashionRow.implicitHeight
                                                 : fashionRow.implicitWidth
+
+  function measureCells(line) {
+    let cells = 0
+    let fixed = 0
+    for (const child of line.children) {
+      if (!child.visible)
+        continue
+      if (child.squeezable === true) {
+        ++cells
+      } else if (child.holdsCells === true) {
+        const inner = measureCells(child)
+        cells += inner.cells
+        fixed += inner.fixed
+      } else {
+        fixed += vertical ? child.implicitHeight : child.implicitWidth
+      }
+    }
+    return { cells: cells, fixed: fixed }
+  }
+
+  readonly property int fashionSqueeze: {
+    if (!dockMetrics.fashion)
+      return 0
+    const measured = measureCells(fashionRow)
+    if (measured.cells === 0)
+      return 0
+    const full = vertical ? dockMetrics.itemHeight : dockMetrics.itemWidth
+    const room = windowLength - 2 * dockMetrics.fashionScreenPadding
+                 - 2 * dockMetrics.panelMargin
+    const over = measured.cells * full + measured.fixed - room
+    return over > 0 ? Math.min(full - 1, Math.ceil(over / measured.cells)) : 0
+  }
+
   readonly property int panelLength: dockMetrics.fashion
     ? Math.min(Math.ceil(fashionLength) + 2 * dockMetrics.panelMargin,
                windowLength - 2 * dockMetrics.fashionScreenPadding)
