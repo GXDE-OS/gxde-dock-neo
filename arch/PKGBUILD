@@ -1,12 +1,14 @@
 # Maintainer: CharOfString <root@charofstring.cc>
 
 pkgname=gxde-dock-neo
-pkgver=1.0.2
+pkgver=1.0.3
 pkgrel=1
 pkgdesc="GXDE dock, rewritten in Qt 6 and QML"
 arch=('x86_64' 'aarch64')
 url="https://github.com/GXDE-OS/gxde-dock-neo"
-license=('GPL-3.0-only')
+# The dock is GPL-3.0-or-later; Abseil, Material Color Utilities, QWindowKit
+# and the Material Symbols fonts built into it are Apache-2.0.
+license=('GPL-3.0-or-later' 'Apache-2.0')
 depends=(
     'qt6-base'
     'qt6-wayland'
@@ -19,9 +21,16 @@ depends=(
     'libxcb'
     'gxtk7'
 )
-provides=('gxde-dock')
-conflicts=('gxde-dock' 'gxde-dock-git')
-replaces=('gxde-dock' 'gxde-dock-git')
+optdepends=(
+    'kylin-virtual-keyboard: on-screen keyboard'
+    'onboard: on-screen keyboard'
+)
+
+provides=('gxde-dock' 'gxde-dock-onboard-plugin')
+conflicts=('gxde-dock' 'gxde-dock-git'
+           'gxde-dock-onboard-plugin' 'gxde-dock-onboard-plugin-git')
+replaces=('gxde-dock' 'gxde-dock-git'
+          'gxde-dock-onboard-plugin' 'gxde-dock-onboard-plugin-git')
 makedepends=(
     'cmake'
     'extra-cmake-modules'

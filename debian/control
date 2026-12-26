@@ -19,7 +19,7 @@ Build-Depends: debhelper-compat (= 13),
  qt6-tools-dev,
  libkf6service-dev,
  extra-cmake-modules,
- liblayershellqtinterface-dev (>= 6) | qt6-wayland-private-dev (>= 6.9),
+ liblayershellqtinterface-dev (>= 6) | qt6-wayland-private-dev (>= 6.8),
  libglib2.0-dev,
  libpulse-dev,
  libxcb1-dev,
@@ -42,8 +42,12 @@ Depends: ${shlibs:Depends},
  qml6-module-qtquick-templates,
  qml6-module-qtquick-window,
  libkf6service-bin
-Recommends: gnome-menus
-Provides: gxde-dock
-Conflicts: gxde-dock
-Replaces: gxde-dock
+Recommends: gnome-menus,
+ onboard | kylin-virtual-keyboard
+Provides: gxde-dock,
+ gxde-dock-onboard-plugin
+Conflicts: gxde-dock,
+ gxde-dock-onboard-plugin
+Replaces: gxde-dock,
+ gxde-dock-onboard-plugin
 Description: GXDE dock, rewritten in Qt 6 and QML.

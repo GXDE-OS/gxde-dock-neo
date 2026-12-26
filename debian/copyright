@@ -1,0 +1,253 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: gxde-dock-neo
+Upstream-Contact: https://github.com/GXDE-OS/gxde-dock-neo/issues
+Source: https://github.com/GXDE-OS/gxde-dock-neo
+Comment:
+ The gxde-dock binary statically links Abseil, Material Color Utilities and
+ QWindowKit (Apache-2.0), the vendored libdbusmenu-lxqt (LGPL-2+), and, where
+ the system LayerShellQt is older than 6.4, the vendored layer-shell-qt
+ (LGPL-2.1 or LGPL-3 or LicenseRef-KDE-Accepted-LGPL). The Material Symbols
+ fonts (Apache-2.0) are in the source only; the binary does not embed them.
+ The complete corresponding source, which the LGPL requires for relinking a
+ statically linked work, is this source package.
+ Extra CMake Modules, qmsetup, syscmdline and Google Test are used only to
+ build; pavucontrol-qt is not built. See lib/3rdparty/VERSION.md for the
+ vendored versions and the local changes to them.
+
+Files: *
+Copyright: 2025-2026 MarcusPy827
+License: GPL-3+
+
+Files: res/fonts/material-symbols/*
+Copyright: Google LLC
+License: Apache-2.0
+
+Files: lib/3rdparty/abseil-cpp/*
+Copyright: The Abseil Authors
+License: Apache-2.0
+
+Files: lib/3rdparty/material-color-utilities/*
+Copyright: 2021-2025 Google LLC
+License: Apache-2.0
+
+Files: lib/3rdparty/qwindowkit/*
+Copyright: 2023-2024 Stdware Collections
+           2021-2023 wangwenx190 (Yuhang Zhao)
+           2025-2027 Wing-summer (wingsummer)
+License: Apache-2.0
+
+Files: lib/3rdparty/qwindowkit/qmsetup/*
+Copyright: 2023 Stdware Collections
+           2023 wangwenx190 (Yuhang Zhao)
+License: Expat
+
+Files: lib/3rdparty/qwindowkit/qmsetup/src/syscmdline/*
+Copyright: 2023 SineStriker
+License: Expat
+
+Files: lib/3rdparty/qwindowkit/qmsetup/cmake/doxygen/*
+Copyright: 2021-2022 jothepro
+License: Expat
+
+Files: lib/3rdparty/libdbusmenu/*
+Copyright: 2009-2010 Canonical Ltd.
+License: LGPL-2+
+
+Files: lib/3rdparty/layer-shell-qt/*
+Copyright: 2018 Drew DeVault <sir@cmpwn.com>
+           2020-2023 Aleix Pol Gonzalez <aleixpol@kde.org>
+License: LGPL-2.1 or LGPL-3 or LicenseRef-KDE-Accepted-LGPL
+Comment:
+ src/qwaylandlayersurface.cpp and src/qwaylandlayersurface_p.h were modified
+ for gxde-dock-neo on 2026-12-25 (Qt 6.8 code paths restored from
+ layer-shell-qt 6.3); each carries a notice of the change.
+
+Files: lib/3rdparty/layer-shell-qt/*CMakeLists.txt
+       lib/3rdparty/layer-shell-qt/LayerShellQtConfig.cmake.in
+Copyright: 2021 Aleix Pol Gonzalez <aleixpol@kde.org>
+License: BSD-3-clause
+
+Files: lib/3rdparty/layer-shell-qt/README.md
+       lib/3rdparty/layer-shell-qt/metainfo.yaml
+Copyright: 2021 Aleix Pol Gonzalez <aleixpol@kde.org>
+License: CC0-1.0
+
+Files: lib/3rdparty/extra-cmake-modules/*
+Copyright: 2000-2025 The Extra CMake Modules authors (KDE)
+License: BSD-3-clause
+Comment:
+ Some files are under BSD-2-clause, Expat or CC0-1.0 instead, as their SPDX
+ headers state; the texts are in lib/3rdparty/extra-cmake-modules/LICENSES.
+
+Files: lib/3rdparty/gtest/*
+Copyright: 2005-2025 Google Inc.
+License: BSD-3-clause
+
+Files: lib/3rdparty/pavucontrol-qt/*
+Copyright: 2006-2008 Lennart Poettering
+           2008 Sjoerd Simons <sjoerd@luon.net>
+           2009 Colin Guthrie
+License: GPL-2+
+
+Files: docs/doxygen/html/jquery.js
+Copyright: OpenJS Foundation and other contributors
+License: Expat
+
+Files: docs/doxygen/html/dynsections.js
+       docs/doxygen/html/menu.js
+       docs/doxygen/html/menudata.js
+       docs/doxygen/html/navtree.js
+       docs/doxygen/html/navtreedata.js
+       docs/doxygen/html/search/search.js
+       docs/doxygen/html/cookie.js
+Copyright: 1997-2023 Dimitri van Heesch
+License: Expat
+
+Files: docs/doxygen/html/clipboard.js
+Copyright: 2021-2022 jothepro
+License: Expat
+
+License: GPL-3+
+ This program is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ On Debian systems, the complete text of the GNU General Public License
+ version 3 can be found in "/usr/share/common-licenses/GPL-3".
+
+License: GPL-2+
+ This program is free software; you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation; either version 2 of the License, or
+ (at your option) any later version.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ On Debian systems, the complete text of the GNU General Public License
+ version 2 can be found in "/usr/share/common-licenses/GPL-2".
+
+License: LGPL-2+
+ This library is free software; you can redistribute it and/or
+ modify it under the terms of the GNU Library General Public
+ License as published by the Free Software Foundation; either
+ version 2 of the License, or (at your option) any later version.
+ .
+ This library is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ Library General Public License for more details.
+ .
+ On Debian systems, the complete text of the GNU Library General Public
+ License version 2 can be found in "/usr/share/common-licenses/LGPL-2".
+
+License: LGPL-2.1
+ This library is free software; you can redistribute it and/or
+ modify it under the terms of the GNU Lesser General Public
+ License as published by the Free Software Foundation; version 2.1
+ of the License.
+ .
+ On Debian systems, the complete text of the GNU Lesser General Public
+ License version 2.1 can be found in "/usr/share/common-licenses/LGPL-2.1".
+
+License: LGPL-3
+ This library is free software; you can redistribute it and/or
+ modify it under the terms of the GNU Lesser General Public
+ License as published by the Free Software Foundation; version 3
+ of the License.
+ .
+ On Debian systems, the complete text of the GNU Lesser General Public
+ License version 3 can be found in "/usr/share/common-licenses/LGPL-3".
+
+License: LicenseRef-KDE-Accepted-LGPL
+ This library is free software; you can redistribute it and/or
+ modify it under the terms of the GNU Lesser General Public
+ License as published by the Free Software Foundation; either
+ version 3 of the license or (at your option) any later version
+ that is accepted by the membership of KDE e.V. (or its successor
+ approved by the membership of KDE e.V.), which shall act as a
+ proxy as defined in Section 6 of version 3 of the license.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ GNU General Public License for more details.
+ .
+ On Debian systems, the complete text of the GNU Lesser General Public
+ License version 3 can be found in "/usr/share/common-licenses/LGPL-3".
+
+License: Apache-2.0
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+ .
+     http://www.apache.org/licenses/LICENSE-2.0
+ .
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+ .
+ On Debian systems, the complete text of the Apache License, Version 2.0
+ can be found in "/usr/share/common-licenses/Apache-2.0".
+
+License: Expat
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
+ in the Software without restriction, including without limitation the rights
+ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ copies of the Software, and to permit persons to whom the Software is
+ furnished to do so, subject to the following conditions:
+ .
+ The above copyright notice and this permission notice shall be included in
+ all copies or substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ THE SOFTWARE.
+
+License: BSD-3-clause
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions are met:
+ .
+ 1. Redistributions of source code must retain the above copyright notice,
+    this list of conditions and the following disclaimer.
+ 2. Redistributions in binary form must reproduce the above copyright notice,
+    this list of conditions and the following disclaimer in the documentation
+    and/or other materials provided with the distribution.
+ 3. Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived from
+    this software without specific prior written permission.
+ .
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+ LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ POSSIBILITY OF SUCH DAMAGE.
+
+License: CC0-1.0
+ To the extent possible under law, the author(s) have dedicated all copyright
+ and related and neighboring rights to this software to the public domain
+ worldwide. This software is distributed without any warranty.
+ .
+ On Debian systems, the complete text of the CC0 1.0 Universal license can be
+ found in "/usr/share/common-licenses/CC0-1.0".

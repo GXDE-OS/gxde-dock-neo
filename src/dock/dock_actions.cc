@@ -199,7 +199,18 @@ void DockActions::lockScreen() {
     QStringLiteral("com.deepin.dde.lockFront"), QStringLiteral("Show"));
 }
 
+bool DockActions::fcitxKeyboard() const {
+  return hasProgram(QStringLiteral("kylin-virtual-keyboard"));
+}
+
 void DockActions::toggleOnboard() {
+  if (fcitxKeyboard()) {
+    CallSessionMethod(QStringLiteral("org.fcitx.Fcitx5"),
+      QStringLiteral("/virtualkeyboard"),
+      QStringLiteral("org.fcitx.Fcitx.VirtualKeyboard1"),
+      QStringLiteral("ToggleVirtualKeyboard"));
+    return;
+  }
   // The keyboard's service starts it when it is not running.
   CallSessionMethod(QStringLiteral("org.onboard.Onboard"),
     QStringLiteral("/org/onboard/Onboard/Keyboard"),

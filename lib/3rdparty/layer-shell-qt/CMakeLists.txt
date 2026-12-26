@@ -9,7 +9,10 @@ set(PROJECT_VERSION_MAJOR 6)
 
 set(CMAKE_C_STANDARD 99)
 
-set(QT_MIN_VERSION "6.9.0")
+# Modified for gxde-dock-neo on 2026-12-25: lowered from 6.9.0 for Debian
+# trixie (GXDE OS 25), which ships Qt 6.8; the Qt 6.8 code paths are
+# restored from layer-shell-qt 6.3.
+set(QT_MIN_VERSION "6.8.0")
 set(KF6_MIN_VERSION "6.18.0")
 set(KDE_COMPILERSETTINGS_LEVEL "5.82")
 
