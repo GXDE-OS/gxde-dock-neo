@@ -10,8 +10,8 @@ Item {
 
   required property DockMetrics metrics
   property string sortPlugin: "sys_monitor"
-  property string sortKey: "pos_sys_monitor_0"
-  property int sortDefault: 4
+  property string sortName: "pos_sys_monitor"
+  property var sortDefaults: [4, 6]
 
   // qmllint disable unqualified
   readonly property var settings: PluginSettings.settings["sys_monitor"] || ({})
@@ -112,7 +112,7 @@ Item {
     tipFontFamily: root.fontFamily
     tipEnabled: !panel.opened
     acceptedButtons: Qt.LeftButton | Qt.RightButton
-    dragItem: root.metrics.fashion ? root : null
+    dragItem: root
     onLeftClicked: panel.toggle(root)
     onRightClicked: menu.openAt(area, area.mouseX, area.mouseY)
   }

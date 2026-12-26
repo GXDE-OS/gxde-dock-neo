@@ -412,33 +412,11 @@ Window {
     }
   }
 
-  function sortable(item) {
-    return typeof item.sortKey === "string" && item.sortKey !== ""
-  }
-
-  function pluginItems() {
-    return fashionPlugins.order.slice()
-  }
-
-  function arrangePlugins(order) {
-    fashionPlugins.order = order
-  }
-
   function sortPlugins() {
     if (dockMetrics.pluginDragged)
       return
-    const ranked = pluginItems().map((item, index) => ({
-      item: item,
-      index: index,
-      place: Number(PluginSettings.value(item.sortPlugin, item.sortKey, // qmllint disable unqualified
-                                         item.sortDefault))
-    }))
-    ranked.sort((a, b) => {
-      if ((a.place === -1) !== (b.place === -1))
-        return a.place === -1 ? 1 : -1
-      return a.place - b.place || a.index - b.index
-    })
-    arrangePlugins(ranked.map((entry) => entry.item))
+    fashionPlugins.sort()
+    efficientPlugins.sort()
   }
 
   Connections {
@@ -446,12 +424,14 @@ Window {
     function onSettingsChanged() { root.sortPlugins() }
   }
 
+  // Moves a plugin dragged to `pos` past the one it is over, in its row.
   function movePlugin(item, pos) {
     if (pos.x < root.x || pos.x >= root.x + root.width
         || pos.y < root.y || pos.y >= root.y + root.height)
       return
+    const row = item.parent
     const along = dockMetrics.along(pos)
-    const items = pluginItems().filter((other) => other.visible && lengthOf(other) > 0)
+    const items = row.order.filter((other) => other.visible && lengthOf(other) > 0)
     const from = items.indexOf(item)
     for (let i = 0; i < items.length; ++i) {
       const target = items[i]
@@ -463,9 +443,9 @@ Window {
         continue
       if ((i > from && along >= end - lengthOf(item))
           || (i < from && along < start + lengthOf(item))) {
-        const order = pluginItems().filter((other) => other !== item)
+        const order = row.order.filter((other) => other !== item)
         order.splice(order.indexOf(target) + (i > from ? 1 : 0), 0, item)
-        arrangePlugins(order)
+        row.order = order
       }
       return
     }
@@ -479,7 +459,7 @@ Window {
 
     function onItemDragStarted(item, pos) {
       dockMetrics.pluginDragged = item
-      root.pluginOrderAtStart = root.pluginItems()
+      root.pluginOrderAtStart = item.parent.order.slice()
       root.pluginDragLive = true
       item.grabToImage((result) => {
         if (!root.pluginDragLive || dockMetrics.pluginDragged !== item)
@@ -497,12 +477,9 @@ Window {
 
     function onItemDragEnded(item, pos) {
       root.pluginDragLive = false
-      const order = root.pluginItems()
-      if (order.some((other, i) => other !== root.pluginOrderAtStart[i])) {
-        // As the original numbers them: the tray first, then each plugin.
-        order.forEach((other, i) => PluginSettings.setValue( // qmllint disable unqualified
-          other.sortPlugin, other.sortKey, i + 2))
-      }
+      const row = item.parent
+      if (row.order.some((other, i) => other !== root.pluginOrderAtStart[i]))
+        row.save()
       // The picture glides back to the item's place, centred on it.
       const centre = item.mapToGlobal(item.width / 2, item.height / 2)
       const size = Math.max(item.width, item.height)
@@ -896,11 +873,26 @@ Window {
             id: efficientTray
             metrics: dockMetrics
           }
-          StatusArea { metrics: dockMetrics }
-          PluginArea { metrics: dockMetrics }
-          DateTimeItem {
-            visible: dockMetrics.pluginOn("datetime")
-            metrics: dockMetrics
+          // The system trays and the plugins, in the order the user drags
+          // them to, the tray icons before them and show desktop after.
+          PluginRow {
+            id: efficientPlugins
+            vertical: root.vertical
+            mode: 1
+            areas: [efficientStatus, efficientPluginArea]
+
+            StatusArea {
+              id: efficientStatus
+              metrics: dockMetrics
+            }
+            PluginArea {
+              id: efficientPluginArea
+              metrics: dockMetrics
+            }
+            DateTimeItem {
+              visible: dockMetrics.pluginOn("datetime")
+              metrics: dockMetrics
+            }
           }
           ShowDesktopItem { metrics: dockMetrics }
         }
@@ -922,33 +914,14 @@ Window {
             delegate: appDelegate
           }
           FashionTray { metrics: dockMetrics }
-          Item {
+          // The plugins after the tray, in the order the user drags them to.
+          PluginRow {
             id: fashionPlugins
-            readonly property bool holdsCells: true
-            property var order: []
-            readonly property var places: {
-              const starts = []
-              let along = 0
-              let across = 0
-              for (const item of order) {
-                starts.push(along)
-                if (item.visible && item.width > 0 && item.height > 0) {
-                  along += root.vertical ? item.height : item.width
-                  across = Math.max(across, root.vertical ? item.width : item.height)
-                }
-              }
-              return { starts: starts, length: along, thickness: across }
-            }
-
-            function startOf(item) {
-              const index = order.indexOf(item)
-              return index < 0 ? 0 : places.starts[index]
-            }
-
-            implicitWidth: root.vertical ? places.thickness : places.length
-            implicitHeight: root.vertical ? places.length : places.thickness
-            width: implicitWidth
-            height: implicitHeight
+            vertical: root.vertical
+            mode: 0
+            // The original counts the fashion tray first.
+            firstPlace: 2
+            areas: [fashionPluginArea]
 
             DateTimeItem {
               visible: dockMetrics.pluginOn("datetime")
@@ -961,25 +934,6 @@ Window {
             TrashItem {
               visible: dockMetrics.pluginOn("trash")
               metrics: dockMetrics
-            }
-
-            Component.onCompleted: {
-              for (const child of Array.from(fashionPluginArea.children)) {
-                if (root.sortable(child))
-                  child.parent = fashionPlugins
-              }
-              const items = Array.from(children).filter(root.sortable)
-              for (const item of items) {
-                // Along the line by the order, centred across it.
-                item.x = Qt.binding(() => root.vertical
-                  ? Math.round((fashionPlugins.width - item.width) / 2)
-                  : fashionPlugins.startOf(item))
-                item.y = Qt.binding(() => root.vertical
-                  ? fashionPlugins.startOf(item)
-                  : Math.round((fashionPlugins.height - item.height) / 2))
-              }
-              order = items
-              root.sortPlugins()
             }
           }
         }

@@ -42,4 +42,5 @@ FashionNotifyItem 1.0 FashionNotifyItem.qml
 TrashItem 1.0 TrashItem.qml
 PluginItem 1.0 PluginItem.qml
 PluginArea 1.0 PluginArea.qml
+PluginRow 1.0 PluginRow.qml
 SysMonitorItem 1.0 SysMonitorItem.qml

@@ -10,8 +10,8 @@ Item {
 
   required property DockMetrics metrics
   property string sortPlugin: "notify"
-  property string sortKey: "pos_notify_0"
-  property int sortDefault: 2
+  property string sortName: "pos_notify"
+  property var sortDefaults: [2, 5]
 
   readonly property bool squeezable: true
   implicitWidth: metrics.cellWidth
@@ -65,7 +65,7 @@ Item {
     metrics: root.metrics
     tipText: qsTr("Notify")
     acceptedButtons: Qt.LeftButton | Qt.RightButton
-    dragItem: root.metrics.fashion ? root : null
+    dragItem: root
     onLeftClicked: DockActions.showNotifications() // qmllint disable unqualified
     onRightClicked: menu.openAt(area, area.mouseX, area.mouseY)
   }

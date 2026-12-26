@@ -128,8 +128,8 @@ DockLine {
   PluginItem {
     id: onboardItem
     sortPlugin: "onboard"
-    sortKey: "pos_onboard_0"
-    sortDefault: 2
+    sortName: "pos_onboard"
+    sortDefaults: [2, 4]
     visible: root.hasOnboard && root.metrics.pluginOn("onboard")
     metrics: root.metrics
     iconName: "deepin-virtualkeyboard-symbolic|input-keyboard-symbolic"
@@ -154,8 +154,8 @@ DockLine {
   PluginItem {
     id: cameraItem
     sortPlugin: "permission-monitor"
-    sortKey: "pos_permission-monitor_0"
-    sortDefault: 2
+    sortName: "pos_permission-monitor"
+    sortDefaults: [2, 7]
     visible: DeviceUsage.cameraInUse && root.metrics.pluginOn("permission-monitor")
     metrics: root.metrics
     iconName: "camera-web-symbolic|camera-video-symbolic~"
@@ -166,8 +166,8 @@ DockLine {
   PluginItem {
     id: microphoneItem
     sortPlugin: "permission-monitor"
-    sortKey: "pos_microphone_0"
-    sortDefault: 2
+    sortName: "pos_microphone"
+    sortDefaults: [2, 7]
     visible: DeviceUsage.microphoneInUse && root.metrics.pluginOn("permission-monitor")
     metrics: root.metrics
     iconName: "audio-input-microphone-symbolic~" + (root.blinkRed ? "f44336" : "ffffff")
@@ -176,6 +176,9 @@ DockLine {
 
   PluginItem {
     id: notifyItem
+    sortPlugin: "notify"
+    sortName: "pos_notify"
+    sortDefaults: [2, 5]
     visible: !root.fashion && root.metrics.pluginOn("notify")
     metrics: root.metrics
     iconName: "notification-symbolic"
@@ -204,8 +207,8 @@ DockLine {
   PluginItem {
     id: shutdownItem
     sortPlugin: "shutdown"
-    sortKey: "pos_shutdown_0"
-    sortDefault: 2
+    sortName: "pos_shutdown"
+    sortDefaults: [2, 5]
     visible: root.metrics.pluginOn("shutdown")
     metrics: root.metrics
     iconName: "system-shutdown-symbolic"
@@ -269,8 +272,8 @@ DockLine {
   PluginItem {
     id: systemMonitorItem
     sortPlugin: "system-monitor"
-    sortKey: "pos_system-monitor_0"
-    sortDefault: 3
+    sortName: "pos_system-monitor"
+    sortDefaults: [3, 6]
     visible: root.hasSystemMonitor && root.metrics.pluginOn("system-monitor")
     metrics: root.metrics
     plated: true
@@ -293,8 +296,8 @@ DockLine {
   PluginItem {
     id: grandSearchItem
     sortPlugin: "grand-search"
-    sortKey: "pos_grand-search_0"
-    sortDefault: 3
+    sortName: "pos_grand-search"
+    sortDefaults: [3, 6]
     visible: root.hasGrandSearch && root.metrics.pluginOn("grand-search")
     metrics: root.metrics
     glyph: SearchGlyph {}

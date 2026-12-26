@@ -24,9 +24,12 @@ Item {
   property alias tipText: area.tipText
   property alias tipEnabled: area.tipEnabled
   readonly property alias area: area
+  // Where the user puts it, kept as the original does: in the settings of
+  // sortPlugin, under sortName and the mode, by default where sortDefaults
+  // places it in fashion and in efficient mode. With no plugin it stays put.
   property string sortPlugin: ""
-  property string sortKey: ""
-  property int sortDefault: 1
+  property string sortName: ""
+  property var sortDefaults: [1, 1]
 
   signal clicked()
   signal rightClicked()
@@ -79,7 +82,7 @@ Item {
     anchors.fill: parent
     metrics: root.metrics
     acceptedButtons: Qt.LeftButton | Qt.RightButton
-    dragItem: root.fashion && root.sortKey !== "" ? root : null
+    dragItem: root.sortPlugin !== "" ? root : null
     onLeftClicked: root.clicked()
     onRightClicked: root.rightClicked()
   }

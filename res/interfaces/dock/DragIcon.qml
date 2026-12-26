@@ -16,6 +16,8 @@ Window {
   property int imageSize: 16
   // A picture that is not square: its height.
   property int imageHeight: imageSize
+  // The picture is a grab of an item, which is drawn at its own size.
+  property bool grabbed: false
   property int size: 32
   // Dropping now would take the app off the dock.
   property bool removable: false
@@ -24,6 +26,7 @@ Window {
     transientParent = dock
     iconName = name
     imageSource = ""
+    grabbed = false
     size = iconSize
     removable = false
     back.stop()
@@ -46,6 +49,7 @@ Window {
   // Follows the pointer with a picture of an item, at its size.
   function startPicture(dock, source, pictureWidth, pictureHeight, pos) {
     start(dock, "", Math.max(pictureWidth, pictureHeight), pos)
+    grabbed = true
     imageSource = source
     imageSize = pictureWidth
     imageHeight = pictureHeight
@@ -101,8 +105,9 @@ Window {
       anchors.centerIn: parent
       width: root.imageSize
       height: root.imageHeight
-      sourceSize: Qt.size(width * Screen.devicePixelRatio,
-                          height * Screen.devicePixelRatio)
+      sourceSize: root.grabbed ? undefined
+                               : Qt.size(width * Screen.devicePixelRatio,
+                                         height * Screen.devicePixelRatio)
       source: root.imageSource
       cache: false
       smooth: true
