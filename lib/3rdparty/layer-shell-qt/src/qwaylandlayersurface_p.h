@@ -3,6 +3,10 @@
  *   SPDX-FileCopyrightText: 2018 Drew DeVault <sir@cmpwn.com>
  *
  *   SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
+ *
+ *   Modified for gxde-dock-neo on 2026-12-25: the Qt 6.8 code paths
+ *   (setWindowGeometry, m_configuring, sendRecursiveExposeEvent) are
+ *   restored from layer-shell-qt 6.3, so this builds against Qt 6.8.
  */
 
 #ifndef _LAYERSURFACE_H
@@ -43,7 +47,11 @@ public:
     void setLayer(uint32_t layer);
 
     void applyConfigure() override;
+#if QT_VERSION < QT_VERSION_CHECK(6, 9, 0)
+    void setWindowGeometry(const QRect &geometry) override;
+#else
     void setWindowSize(const QSize &size) override;
+#endif
 
     bool requestActivate() override;
     bool requestActivateOnShow() override;
@@ -62,6 +70,9 @@ private:
     QString m_activationToken;
 
     bool m_configured = false;
+#if QT_VERSION < QT_VERSION_CHECK(6, 9, 0)
+    bool m_configuring = false;
+#endif
 };
 
 }

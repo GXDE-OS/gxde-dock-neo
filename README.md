@@ -23,11 +23,9 @@ Yay!! No DTK2 required!
 ECM (Extra CMake Modules) is required by the vendored `layer-shell-qt`.
 
 If your system ECM version is too low then no worries!! To solve this, we have vendored the ECM module as well.
-**If you pass `-DUSE_VENDORED_LIBS=ON`**, please build the ECM module first:
+Whenever the vendored `layer-shell-qt` is built (`-DUSE_VENDORED_LIBS=ON`, or `-DDEBIAN_PRESET=ON` on a system whose LayerShellQt is older than 6.4, such as Debian trixie / GXDE OS 25) and the system ECM is too old for it, CMake builds the vendored ECM into `<build dir>/ecm-install` by itself.
 
-First, open a terminal, make sure you are **on project root**.
-
-Then execute the following: 
+You can also build it ahead of time. Open a terminal, make sure you are **on project root**, then execute the following: 
 ```bash
 ./scripts/configure_ecm.sh
 ```

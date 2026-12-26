@@ -23,7 +23,9 @@ ECM (Extra CMake Modules) 由当前集成的`layer-shell-qt`要求。
 
 若您的系统ECM版本不符合要求，别担心，我们集成了符合最低要求的ECM模块。
 
-通过**传入`-DUSE_VENDORED_LIBS=ON`即可使用集成的ECM，但请先做这一步** —— 请打开一个终端并导航至项目根目录并执行以下命令：
+只要构建集成的`layer-shell-qt`（传入`-DUSE_VENDORED_LIBS=ON`，或在LayerShellQt低于6.4的系统上传入`-DDEBIAN_PRESET=ON`，例如Debian trixie / GXDE OS 25），且系统ECM版本不够，CMake就会自动把集成的ECM构建到`<构建目录>/ecm-install`。
+
+您也可以提前手动构建 —— 请打开一个终端并导航至项目根目录并执行以下命令：
 ```bash
 ./scripts/configure_ecm.sh
 ```

@@ -6,7 +6,9 @@ pkgrel=1
 pkgdesc="GXDE dock, rewritten in Qt 6 and QML"
 arch=('x86_64' 'aarch64')
 url="https://github.com/GXDE-OS/gxde-dock-neo"
-license=('GPL-3.0-only')
+# The dock is GPL-3.0-or-later; Abseil, Material Color Utilities, QWindowKit
+# and the Material Symbols fonts built into it are Apache-2.0.
+license=('GPL-3.0-or-later' 'Apache-2.0')
 depends=(
     'qt6-base'
     'qt6-wayland'
