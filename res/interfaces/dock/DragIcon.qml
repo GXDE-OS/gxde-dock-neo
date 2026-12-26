@@ -14,6 +14,8 @@ Window {
   // A tray icon's picture, shown instead of a theme icon, at its own size.
   property string imageSource
   property int imageSize: 16
+  // A picture that is not square: its height.
+  property int imageHeight: imageSize
   property int size: 32
   // Dropping now would take the app off the dock.
   property bool removable: false
@@ -38,6 +40,15 @@ Window {
     start(dock, "", cellSize, pos)
     imageSource = source
     imageSize = pictureSize
+    imageHeight = pictureSize
+  }
+
+  // Follows the pointer with a picture of an item, at its size.
+  function startPicture(dock, source, pictureWidth, pictureHeight, pos) {
+    start(dock, "", Math.max(pictureWidth, pictureHeight), pos)
+    imageSource = source
+    imageSize = pictureWidth
+    imageHeight = pictureHeight
   }
 
   // Gone at once, where a dropped tray icon has its new place already.
@@ -89,7 +100,7 @@ Window {
       visible: root.imageSource !== ""
       anchors.centerIn: parent
       width: root.imageSize
-      height: width
+      height: root.imageHeight
       sourceSize: Qt.size(width * Screen.devicePixelRatio,
                           height * Screen.devicePixelRatio)
       source: root.imageSource

@@ -404,6 +404,109 @@ Window {
         undockKey = ""
       }
       dockMetrics.draggedKey = ""
+      if (dockMetrics.pluginDragged) {
+        dockMetrics.pluginDragged.opacity = 1
+        dockMetrics.pluginDragged = null
+        root.sortPlugins()
+      }
+    }
+  }
+
+  function sortable(item) {
+    return typeof item.sortKey === "string" && item.sortKey !== ""
+  }
+
+  function pluginItems() {
+    return fashionPlugins.order.slice()
+  }
+
+  function arrangePlugins(order) {
+    fashionPlugins.order = order
+  }
+
+  function sortPlugins() {
+    if (dockMetrics.pluginDragged)
+      return
+    const ranked = pluginItems().map((item, index) => ({
+      item: item,
+      index: index,
+      place: Number(PluginSettings.value(item.sortPlugin, item.sortKey, // qmllint disable unqualified
+                                         item.sortDefault))
+    }))
+    ranked.sort((a, b) => {
+      if ((a.place === -1) !== (b.place === -1))
+        return a.place === -1 ? 1 : -1
+      return a.place - b.place || a.index - b.index
+    })
+    arrangePlugins(ranked.map((entry) => entry.item))
+  }
+
+  Connections {
+    target: PluginSettings // qmllint disable unqualified
+    function onSettingsChanged() { root.sortPlugins() }
+  }
+
+  function movePlugin(item, pos) {
+    if (pos.x < root.x || pos.x >= root.x + root.width
+        || pos.y < root.y || pos.y >= root.y + root.height)
+      return
+    const along = dockMetrics.along(pos)
+    const items = pluginItems().filter((other) => other.visible && lengthOf(other) > 0)
+    const from = items.indexOf(item)
+    for (let i = 0; i < items.length; ++i) {
+      const target = items[i]
+      if (i === from)
+        continue
+      const start = dockMetrics.along(target.mapToGlobal(0, 0))
+      const end = start + lengthOf(target)
+      if (along < start || along >= end)
+        continue
+      if ((i > from && along >= end - lengthOf(item))
+          || (i < from && along < start + lengthOf(item))) {
+        const order = pluginItems().filter((other) => other !== item)
+        order.splice(order.indexOf(target) + (i > from ? 1 : 0), 0, item)
+        arrangePlugins(order)
+      }
+      return
+    }
+  }
+
+  property var pluginOrderAtStart: []
+  property bool pluginDragLive: false
+
+  Connections {
+    target: dockMetrics
+
+    function onItemDragStarted(item, pos) {
+      dockMetrics.pluginDragged = item
+      root.pluginOrderAtStart = root.pluginItems()
+      root.pluginDragLive = true
+      item.grabToImage((result) => {
+        if (!root.pluginDragLive || dockMetrics.pluginDragged !== item)
+          return
+        // Its place stays, empty, while its picture follows the pointer.
+        item.opacity = 0
+        dragIcon.startPicture(root, result.url, item.width, item.height, pos)
+      })
+    }
+
+    function onItemDragMoved(item, pos) {
+      dragIcon.moveTo(pos)
+      root.movePlugin(item, pos)
+    }
+
+    function onItemDragEnded(item, pos) {
+      root.pluginDragLive = false
+      const order = root.pluginItems()
+      if (order.some((other, i) => other !== root.pluginOrderAtStart[i])) {
+        // As the original numbers them: the tray first, then each plugin.
+        order.forEach((other, i) => PluginSettings.setValue( // qmllint disable unqualified
+          other.sortPlugin, other.sortKey, i + 2))
+      }
+      // The picture glides back to the item's place, centred on it.
+      const centre = item.mapToGlobal(item.width / 2, item.height / 2)
+      const size = Math.max(item.width, item.height)
+      dragIcon.returnTo(Qt.point(centre.x - size / 2, centre.y - size / 2))
     }
   }
 
@@ -819,14 +922,65 @@ Window {
             delegate: appDelegate
           }
           FashionTray { metrics: dockMetrics }
-          DateTimeItem {
-            visible: dockMetrics.pluginOn("datetime")
-            metrics: dockMetrics
-          }
-          PluginArea { metrics: dockMetrics }
-          TrashItem {
-            visible: dockMetrics.pluginOn("trash")
-            metrics: dockMetrics
+          Item {
+            id: fashionPlugins
+            readonly property bool holdsCells: true
+            property var order: []
+            readonly property var places: {
+              const starts = []
+              let along = 0
+              let across = 0
+              for (const item of order) {
+                starts.push(along)
+                if (item.visible && item.width > 0 && item.height > 0) {
+                  along += root.vertical ? item.height : item.width
+                  across = Math.max(across, root.vertical ? item.width : item.height)
+                }
+              }
+              return { starts: starts, length: along, thickness: across }
+            }
+
+            function startOf(item) {
+              const index = order.indexOf(item)
+              return index < 0 ? 0 : places.starts[index]
+            }
+
+            implicitWidth: root.vertical ? places.thickness : places.length
+            implicitHeight: root.vertical ? places.length : places.thickness
+            width: implicitWidth
+            height: implicitHeight
+
+            DateTimeItem {
+              visible: dockMetrics.pluginOn("datetime")
+              metrics: dockMetrics
+            }
+            PluginArea {
+              id: fashionPluginArea
+              metrics: dockMetrics
+            }
+            TrashItem {
+              visible: dockMetrics.pluginOn("trash")
+              metrics: dockMetrics
+            }
+
+            Component.onCompleted: {
+              for (const child of Array.from(fashionPluginArea.children)) {
+                if (root.sortable(child))
+                  child.parent = fashionPlugins
+              }
+              const items = Array.from(children).filter(root.sortable)
+              for (const item of items) {
+                // Along the line by the order, centred across it.
+                item.x = Qt.binding(() => root.vertical
+                  ? Math.round((fashionPlugins.width - item.width) / 2)
+                  : fashionPlugins.startOf(item))
+                item.y = Qt.binding(() => root.vertical
+                  ? fashionPlugins.startOf(item)
+                  : Math.round((fashionPlugins.height - item.height) / 2))
+              }
+              order = items
+              root.sortPlugins()
+            }
           }
         }
       }

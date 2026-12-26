@@ -24,6 +24,9 @@ Item {
   property alias tipText: area.tipText
   property alias tipEnabled: area.tipEnabled
   readonly property alias area: area
+  property string sortPlugin: ""
+  property string sortKey: ""
+  property int sortDefault: 1
 
   signal clicked()
   signal rightClicked()
@@ -76,6 +79,7 @@ Item {
     anchors.fill: parent
     metrics: root.metrics
     acceptedButtons: Qt.LeftButton | Qt.RightButton
+    dragItem: root.fashion && root.sortKey !== "" ? root : null
     onLeftClicked: root.clicked()
     onRightClicked: root.rightClicked()
   }

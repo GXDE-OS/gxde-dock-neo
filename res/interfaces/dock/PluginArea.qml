@@ -127,6 +127,9 @@ DockLine {
 
   PluginItem {
     id: onboardItem
+    sortPlugin: "onboard"
+    sortKey: "pos_onboard_0"
+    sortDefault: 2
     visible: root.hasOnboard && root.metrics.pluginOn("onboard")
     metrics: root.metrics
     iconName: "deepin-virtualkeyboard-symbolic|input-keyboard-symbolic"
@@ -150,6 +153,9 @@ DockLine {
 
   PluginItem {
     id: cameraItem
+    sortPlugin: "permission-monitor"
+    sortKey: "pos_permission-monitor_0"
+    sortDefault: 2
     visible: DeviceUsage.cameraInUse && root.metrics.pluginOn("permission-monitor")
     metrics: root.metrics
     iconName: "camera-web-symbolic|camera-video-symbolic~"
@@ -159,6 +165,9 @@ DockLine {
 
   PluginItem {
     id: microphoneItem
+    sortPlugin: "permission-monitor"
+    sortKey: "pos_microphone_0"
+    sortDefault: 2
     visible: DeviceUsage.microphoneInUse && root.metrics.pluginOn("permission-monitor")
     metrics: root.metrics
     iconName: "audio-input-microphone-symbolic~" + (root.blinkRed ? "f44336" : "ffffff")
@@ -194,6 +203,9 @@ DockLine {
 
   PluginItem {
     id: shutdownItem
+    sortPlugin: "shutdown"
+    sortKey: "pos_shutdown_0"
+    sortDefault: 2
     visible: root.metrics.pluginOn("shutdown")
     metrics: root.metrics
     iconName: "system-shutdown-symbolic"
@@ -256,6 +268,9 @@ DockLine {
 
   PluginItem {
     id: systemMonitorItem
+    sortPlugin: "system-monitor"
+    sortKey: "pos_system-monitor_0"
+    sortDefault: 3
     visible: root.hasSystemMonitor && root.metrics.pluginOn("system-monitor")
     metrics: root.metrics
     plated: true
@@ -277,6 +292,9 @@ DockLine {
 
   PluginItem {
     id: grandSearchItem
+    sortPlugin: "grand-search"
+    sortKey: "pos_grand-search_0"
+    sortDefault: 3
     visible: root.hasGrandSearch && root.metrics.pluginOn("grand-search")
     metrics: root.metrics
     glyph: SearchGlyph {}

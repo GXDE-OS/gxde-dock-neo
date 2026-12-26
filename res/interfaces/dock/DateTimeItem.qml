@@ -9,6 +9,9 @@ Item {
   id: root
 
   required property DockMetrics metrics
+  property string sortPlugin: "datetime"
+  property string sortKey: "pos_0"
+  property int sortDefault: 1
 
   property date now: new Date()
   // The original's clock settings, shared with it.
@@ -224,6 +227,7 @@ Item {
     tipText: Qt.locale().toString(root.now, Qt.locale().dateFormat(Locale.LongFormat))
              + Qt.formatTime(root.now, root.use24Hour ? " hh:mm:ss" : " hh:mm:ss AP")
     acceptedButtons: Qt.LeftButton | Qt.RightButton
+    dragItem: root.metrics.fashion ? root : null
     onLeftClicked: DockActions.showCalendar() // qmllint disable unqualified
     onRightClicked: menu.openAt(area, area.mouseX, area.mouseY)
   }

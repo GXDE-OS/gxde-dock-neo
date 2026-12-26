@@ -150,8 +150,16 @@ QtObject {
   property string draggedKey: ""
   // The service of the tray icon being dragged, empty when none is.
   property string trayDragged: ""
-  // No tips or previews while an app or a tray icon is dragged.
+  // The fashion plugin item being dragged, null when none is.
+  property Item pluginDragged: null
+  // No tips or previews while an app, a tray icon or a plugin is dragged.
   readonly property bool dragging: draggedKey !== "" || trayDragged !== ""
+                                   || pluginDragged !== null
+  // Drags of an item that DockItemArea moves for it (fashion plugins):
+  // global positions, for the dock to follow.
+  signal itemDragStarted(Item item, point pos)
+  signal itemDragMoved(Item item, point pos)
+  signal itemDragEnded(Item item, point pos)
   // The tip or preview on screen. Only one is open at a time.
   property var openPopup: null
   // When the last tip or preview closed, for switching between items.

@@ -8,6 +8,9 @@ Item {
   id: root
 
   required property DockMetrics metrics
+  property string sortPlugin: "trash"
+  property string sortKey: "pos_trash_0"
+  property int sortDefault: -1
 
   // qmllint disable unqualified
   readonly property int count: TrashInfo.count
@@ -42,6 +45,7 @@ Item {
            : root.count === 1 ? qsTr("Trash - %1 file").arg(root.count)
            : qsTr("Trash - %1 files").arg(root.count)
     acceptedButtons: Qt.LeftButton | Qt.RightButton
+    dragItem: root.metrics.fashion ? root : null
     onLeftClicked: TrashInfo.open() // qmllint disable unqualified
     onRightClicked: menu.openAt(area, area.mouseX, area.mouseY)
   }
