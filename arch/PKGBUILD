@@ -52,8 +52,7 @@ _srcroot() {
 build() {
     cmake -B build -S "$(_srcroot)" \
         -DCMAKE_BUILD_TYPE=Release \
-        -DCMAKE_INSTALL_PREFIX=/usr \
-        -DINSTALL_KWIN_PLUGIN=ON
+        -DCMAKE_INSTALL_PREFIX=/usr
     cmake --build build
 }
 

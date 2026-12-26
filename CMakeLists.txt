@@ -510,9 +510,12 @@ install(TARGETS
 )
 
 # ---------- KWin script plugin ----------
+# Husky-Panel's: it tells the active-app indicator, which the dock does not
+# have, about the active window on KWin Wayland. Off, so the package does
+# not collide with Husky-Panel's files.
 option(INSTALL_KWIN_PLUGIN
   "Install the KWin app-bridge script plugin to the system kwin/scripts directory."
-  ON
+  OFF
 )
 
 if(INSTALL_KWIN_PLUGIN)
