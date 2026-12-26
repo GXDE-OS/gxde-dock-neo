@@ -57,6 +57,9 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
   int Shadow() const { return shadow_; }
   void SetShadow(int shadow);
   bool Composited() const { return composited_; }
+  /// Where the panel is on the screen, without its shadow, in logical
+  /// coordinates. Of a hidden dock, the strip that brings it back.
+  QRect PanelGeometry() const { return panel_geometry_; }
 
   /// Takes charge of the dock window. Call once, before it is shown.
   Q_INVOKABLE void attach(QQuickWindow* window);
@@ -75,6 +78,7 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
   void ReserveChanged();
   void ShadowChanged();
   void CompositedChanged();
+  void PanelGeometryChanged();
 
  private:
   bool nativeEventFilter(const QByteArray& event_type, void* message,
@@ -84,6 +88,7 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
   void WatchCompositor();
   void UpdateComposited();
   void SetInputShape(const QRect& rect);
+  void UpdatePanelGeometry();
   void PlaceOnWayland();
   void PlaceOnX11();
   bool Vertical() const;
@@ -93,6 +98,9 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
   QQuickWindow* window_ = nullptr;
   QPointer<QScreen> screen_;
   QSize size_;
+  // The panel in the window, and on the screen.
+  QRect panel_;
+  QRect panel_geometry_;
   QString position_ = QStringLiteral("bottom");
   bool reserve_ = true;
   int shadow_ = 0;

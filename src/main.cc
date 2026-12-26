@@ -48,6 +48,7 @@
 #include "src/dock/dock_actions.h"
 #include "src/dock/dock_settings.h"
 #include "src/dock/dock_window.h"
+#include "src/dock/session.h"
 #include "src/dock/task_model.h"
 #include "src/dock/window_thumbnail.h"
 #include "src/dock/window_tracker/window_tracker.h"
@@ -139,6 +140,8 @@ int main(int argc, char *argv[]) {
   absl::InitializeLog();
   absl::SetMinLogLevel(absl::LogSeverityAtLeast::kInfo);
 
+  const QString session_cookie = dock::TakeSessionCookie();
+
   // GXDE-Wlcom is a native Wayland compositor. Desktop-wide compatibility
   // settings may put DXcb before Wayland, so override them before QApplication
   // selects its QPA plugin.
@@ -184,6 +187,7 @@ int main(int argc, char *argv[]) {
   auto* tasks = new dock::TaskModel(settings, tracker, &app);
   dock::WindowThumbnail::SetTracker(tracker);
   qmlRegisterType<dock::WindowThumbnail>("GxdeDock", 1, 0, "WindowThumbnail");
+  dock::StartSniServer();
   auto* tray = new panel::frontend::SystemTrayHandler(&app);
 
   QQmlApplicationEngine engine;
@@ -209,7 +213,8 @@ int main(int argc, char *argv[]) {
   context->setContextProperty("TrashInfo", new dock::TrashInfo(&app));
   context->setContextProperty("SystemStats", new dock::SystemStats(&app));
   context->setContextProperty("DeviceUsage", new dock::DeviceUsage(&app));
-  context->setContextProperty("DockWindow", new dock::DockWindow(&app));
+  auto* window = new dock::DockWindow(&app);
+  context->setContextProperty("DockWindow", window);
   context->setContextProperty("SmartHide", new dock::SmartHide(&app));
 
   engine.load(QUrl(QStringLiteral("qrc:/ui/interfaces/dock/Dock.qml")));
@@ -217,6 +222,9 @@ int main(int argc, char *argv[]) {
     LOG(ERROR) << "Failed to load the dock window.";
     return -1;
   }
+
+  dock::DockAdaptor::Publish(window);
+  dock::RegisterSession(session_cookie);
 
   return app.exec();
 }

@@ -41,7 +41,8 @@ Depends: ${shlibs:Depends},
  qml6-module-qtquick-layouts,
  qml6-module-qtquick-templates,
  qml6-module-qtquick-window,
- libkf6service-bin
+ libkf6service-bin,
+ gxde-sni-server
 Recommends: gnome-menus,
  onboard | kylin-virtual-keyboard
 Provides: gxde-dock,

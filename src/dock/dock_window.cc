@@ -169,6 +169,7 @@ void DockWindow::place(int width, int height) {
   } else {
     PlaceOnWayland();
   }
+  UpdatePanelGeometry();
   if (!window_->isVisible()) {
     window_->show();
   }
@@ -196,6 +197,19 @@ void DockWindow::setPanelRect(const QRect& input, const QRect& shown) {
   }
   if (x11_) {
     SetInputShape(input.contains(whole) ? QRect() : input);
+  }
+  panel_ = input;
+  UpdatePanelGeometry();
+}
+
+void DockWindow::UpdatePanelGeometry() {
+  if (!screen_ || size_.isEmpty() || panel_.isEmpty()) {
+    return;
+  }
+  const QRect geometry = panel_.translated(Geometry().topLeft());
+  if (geometry != panel_geometry_) {
+    panel_geometry_ = geometry;
+    emit PanelGeometryChanged();
   }
 }
 

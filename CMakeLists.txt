@@ -247,6 +247,8 @@ set(DOCK_SOURCES
   src/dock/device_usage.cc
   src/dock/dock_window.h
   src/dock/dock_window.cc
+  src/dock/session.h
+  src/dock/session.cc
   src/dock/task_model.h
   src/dock/task_model.cc
   src/dock/window_tracker/window_tracker.h

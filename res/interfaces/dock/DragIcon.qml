@@ -78,6 +78,17 @@ Window {
     back.start()
   }
 
+  // Ends an animation still running at once. Stopping one does not count as
+  // finishing it, and what waits for that would be left waiting.
+  function settle() {
+    if (!back.running && !away.running)
+      return
+    back.stop()
+    away.stop()
+    visible = false
+    finished()
+  }
+
   signal finished()
 
   flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus

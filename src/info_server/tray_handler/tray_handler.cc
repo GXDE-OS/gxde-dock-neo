@@ -17,6 +17,7 @@
 
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDBusReply>
 #include <QStringList>
@@ -35,15 +36,9 @@ namespace backend {
 
 TrayHandler::TrayHandler() {
   LOG(INFO) << absl::StrCat("Connecting status notifier as host...");
-  QString service_pid = "org.freedesktop.StatusNotifierHost-" +
+  host_service_ = "org.freedesktop.StatusNotifierHost-" +
     QString::number(QCoreApplication::applicationPid());
-  QDBusConnection::sessionBus().registerService(service_pid);
-  QDBusMessage call_watcher = QDBusMessage::createMethodCall(
-    DBUS_STATUS_NOTIFIER_WATCHER_SERVICE, DBUS_STATUS_NOTIFIER_WATCHER_PATH,
-    DBUS_STATUS_NOTIFIER_WATCHER_INTERFACE,
-    DBUS_STATUS_NOTIFIER_WATCHER_METHOD);
-  call_watcher << service_pid;
-  QDBusConnection::sessionBus().call(call_watcher);
+  QDBusConnection::sessionBus().registerService(host_service_);
 
   QDBusConnection::sessionBus().connect(DBUS_STATUS_NOTIFIER_WATCHER_SERVICE,
     DBUS_STATUS_NOTIFIER_WATCHER_PATH, DBUS_STATUS_NOTIFIER_WATCHER_INTERFACE,
@@ -75,31 +70,52 @@ void TrayHandler::InitDataServer() {
       }
     });
 
-  QDBusInterface watcher(
-    DBUS_STATUS_NOTIFIER_WATCHER_SERVICE,
-    DBUS_STATUS_NOTIFIER_WATCHER_PATH,
+  auto* watcher_watcher = new QDBusServiceWatcher(
+    DBUS_STATUS_NOTIFIER_WATCHER_SERVICE, QDBusConnection::sessionBus(),
+    QDBusServiceWatcher::WatchForRegistration, this);
+  QObject::connect(watcher_watcher, &QDBusServiceWatcher::serviceRegistered,
+    this, &TrayHandler::ConnectToWatcher);
+
+  if (QDBusConnection::sessionBus().interface()->isServiceRegistered(
+      DBUS_STATUS_NOTIFIER_WATCHER_SERVICE)) {
+    ConnectToWatcher();
+  } else {
+    LOG(INFO) << "No StatusNotifierWatcher yet, waiting for one.";
+  }
+}
+
+void TrayHandler::ConnectToWatcher() {
+  QDBusMessage call_host = QDBusMessage::createMethodCall(
+    DBUS_STATUS_NOTIFIER_WATCHER_SERVICE, DBUS_STATUS_NOTIFIER_WATCHER_PATH,
     DBUS_STATUS_NOTIFIER_WATCHER_INTERFACE,
-    QDBusConnection::sessionBus());
+    DBUS_STATUS_NOTIFIER_WATCHER_METHOD);
+  call_host << host_service_;
+  QDBusConnection::sessionBus().asyncCall(call_host);
 
-  if (watcher.isValid()) {
-    QVariant items = watcher.property(
-      DBUS_STATUS_NOTIFIER_WATCHER_GET_REGISTERED_METHOD);
-
-    if (items.isValid()) {
-      QStringList services = items.toStringList();
+  QDBusMessage call_items = QDBusMessage::createMethodCall(
+    DBUS_STATUS_NOTIFIER_WATCHER_SERVICE, DBUS_STATUS_NOTIFIER_WATCHER_PATH,
+    "org.freedesktop.DBus.Properties", "Get");
+  call_items << QString(DBUS_STATUS_NOTIFIER_WATCHER_INTERFACE)
+    << QString(DBUS_STATUS_NOTIFIER_WATCHER_GET_REGISTERED_METHOD);
+  auto* pending = new QDBusPendingCallWatcher(
+    QDBusConnection::sessionBus().asyncCall(call_items), this);
+  QObject::connect(pending, &QDBusPendingCallWatcher::finished, this,
+    [this, pending] {
+      const QDBusPendingReply<QDBusVariant> reply = *pending;
+      pending->deleteLater();
+      if (reply.isError()) {
+        LOG(ERROR) << absl::StrCat(
+          "Failed to read RegisteredStatusNotifierItems property: ",
+          reply.error().message().toStdString());
+        return;
+      }
+      const QStringList services = reply.value().variant().toStringList();
       LOG(INFO) << absl::StrFormat("Found %d existing icons.",
         services.count());
-      for (const QString &service : services) {
+      for (const QString& service : services) {
         OnTrayIconRegistered(service);
       }
-    } else {
-      LOG(ERROR) << absl::StrCat(
-        "Failed to read RegisteredStatusNotifierItems property.");
-    }
-  } else {
-    LOG(ERROR) << absl::StrCat(
-      "Failed to connect to StatusNotifierWatcher interface.");
-  }
+    });
 }
 
 void TrayHandler::OnTrayIconRegistered(const QString& service) {

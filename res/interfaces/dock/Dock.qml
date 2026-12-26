@@ -458,6 +458,9 @@ Window {
     target: dockMetrics
 
     function onItemDragStarted(item, pos) {
+      // The item dragged before may still be on its way back, and hidden
+      // until it is there.
+      dragIcon.settle()
       dockMetrics.pluginDragged = item
       root.pluginOrderAtStart = item.parent.order.slice()
       root.pluginDragLive = true

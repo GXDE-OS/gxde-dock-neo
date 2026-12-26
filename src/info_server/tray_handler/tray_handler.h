@@ -36,6 +36,12 @@ class TrayHandler : public QObject {
   void InitDataServer();
 
  private:
+  /// Registers as a host with the StatusNotifierWatcher and takes in the
+  /// icons it has. Again whenever a watcher shows up: it may start after the
+  /// dock, or be restarted.
+  void ConnectToWatcher();
+
+  QString host_service_;
   QDBusServiceWatcher * service_watcher_ = nullptr;
 
  private slots:
