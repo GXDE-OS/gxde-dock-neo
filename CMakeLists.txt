@@ -27,13 +27,14 @@ option(USE_VENDORED_LIBS
 )
 
 option(DEBIAN_PRESET
-  "Debian/Ubuntu preset: vendor and statically link dbusmenu-lxqt; use system LayerShellQt if it is the Qt6 build (>= 6), otherwise vendor it too."
+  "Debian/Ubuntu preset: vendor and statically link dbusmenu-lxqt; use system LayerShellQt if it is the Qt6 build with Window::setDesiredSize (>= 6.4), otherwise vendor it too."
   OFF
 )
 
 # The vendored layer-shell-qt requires a newer ECM than most non-rolling
-# distros ship. When USE_VENDORED_LIBS is ON we prepend the locally-built ECM
-# so that find_package(ECM) picks it up; otherwise the system ECM suffices.
+# distros ship. A configure builds it into ecm-install by itself when it
+# vendors layer-shell-qt (see below); scripts/configure_ecm.sh builds the
+# same ahead of time, and this picks that up.
 if(USE_VENDORED_LIBS)
   list(PREPEND CMAKE_PREFIX_PATH
       ${CMAKE_BINARY_DIR}/ecm-install
@@ -292,18 +293,88 @@ set(PROJECT_SOURCES
 # LayerShellQt must be the Qt6 build (>= 6). Some distros (e.g. openKylin)
 # still ship the Plasma 5 / Qt5 build under the same package name; linking it
 # pulls Qt5Core/Qt5Gui into the process next to Qt6 and segfaults on startup.
+# The dock also sizes its surface with Window::setDesiredSize, which came in
+# LayerShellQt 6.4: Debian trixie (GXDE OS 25) ships 6.3.
+
+# Sets OUT to whether the system LayerShellQt's window.h has setDesiredSize.
+function(husky_layershellqt_has_desired_size out)
+  set(${out} OFF PARENT_SCOPE)
+  if(NOT TARGET LayerShellQt::Interface)
+    return()
+  endif()
+  get_target_property(_dirs LayerShellQt::Interface INTERFACE_INCLUDE_DIRECTORIES)
+  foreach(_dir IN LISTS _dirs)
+    if(EXISTS "${_dir}/LayerShellQt/window.h")
+      file(READ "${_dir}/LayerShellQt/window.h" _header)
+      if(_header MATCHES "setDesiredSize")
+        set(${out} ON PARENT_SCOPE)
+      endif()
+      return()
+    endif()
+  endforeach()
+endfunction()
+
 set(HUSKY_VENDOR_LAYERSHELLQT ${USE_VENDORED_LIBS})
-if(DEBIAN_PRESET AND NOT USE_VENDORED_LIBS)
+if(NOT USE_VENDORED_LIBS)
   find_package(LayerShellQt 6 QUIET)
+  husky_layershellqt_has_desired_size(HUSKY_LAYERSHELLQT_USABLE)
   if(NOT LayerShellQt_FOUND)
-    message(STATUS "DEBIAN_PRESET=ON: no Qt6 LayerShellQt (>= 6) on the system, "
-      "falling back to vendored layer-shell-qt")
-    set(HUSKY_VENDOR_LAYERSHELLQT ON)
+    set(_why "no Qt6 LayerShellQt (>= 6) on the system")
+  elseif(NOT HUSKY_LAYERSHELLQT_USABLE)
+    set(_why "the system LayerShellQt ${LayerShellQt_VERSION} has no Window::setDesiredSize (>= 6.4 has)")
+  endif()
+  if(DEFINED _why)
+    if(DEBIAN_PRESET)
+      message(STATUS "DEBIAN_PRESET=ON: ${_why}, falling back to vendored layer-shell-qt")
+      set(HUSKY_VENDOR_LAYERSHELLQT ON)
+    else()
+      message(FATAL_ERROR "${_why}. Configure with -DUSE_VENDORED_LIBS=ON "
+        "or -DDEBIAN_PRESET=ON to build the vendored layer-shell-qt instead.")
+    endif()
   endif()
 endif()
 
 if(HUSKY_VENDOR_LAYERSHELLQT)
   message(STATUS "Building vendored layer-shell-qt (static)")
+
+  # The vendored layer-shell-qt wants the ECM of its KF6_MIN_VERSION. Where
+  # the system's is older, build the vendored ECM into the build tree (it is
+  # only CMake modules: nothing to compile) and point the find at it.
+  file(STRINGS lib/3rdparty/layer-shell-qt/CMakeLists.txt _ecm_line
+    REGEX "set\\(KF6_MIN_VERSION")
+  string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" HUSKY_LAYERSHELLQT_ECM "${_ecm_line}")
+  if(ECM_VERSION VERSION_LESS HUSKY_LAYERSHELLQT_ECM)
+    set(_ecm_install "${CMAKE_BINARY_DIR}/ecm-install")
+    set(_ecm_config "${_ecm_install}/share/ECM/cmake")
+    if(NOT EXISTS "${_ecm_config}/ECMConfig.cmake")
+      message(STATUS "System ECM ${ECM_VERSION} is older than "
+        "${HUSKY_LAYERSHELLQT_ECM}: building vendored ECM")
+      set(_ecm_build "${CMAKE_BINARY_DIR}/ecm-build")
+      execute_process(
+        COMMAND ${CMAKE_COMMAND}
+          -S "${CMAKE_CURRENT_SOURCE_DIR}/lib/3rdparty/extra-cmake-modules"
+          -B "${_ecm_build}"
+          -DBUILD_TESTING=OFF -DBUILD_DOCS=OFF -DBUILD_HTML_DOCS=OFF
+          -DBUILD_MAN_DOCS=OFF -DBUILD_QTHELP_DOCS=OFF
+          "-DCMAKE_INSTALL_PREFIX=${_ecm_install}"
+        RESULT_VARIABLE _ecm_result
+        OUTPUT_QUIET)
+      if(_ecm_result EQUAL 0)
+        execute_process(COMMAND ${CMAKE_COMMAND} --build "${_ecm_build}"
+          RESULT_VARIABLE _ecm_result OUTPUT_QUIET)
+      endif()
+      if(_ecm_result EQUAL 0)
+        execute_process(COMMAND ${CMAKE_COMMAND} --install "${_ecm_build}"
+          RESULT_VARIABLE _ecm_result OUTPUT_QUIET)
+      endif()
+      if(NOT _ecm_result EQUAL 0)
+        message(FATAL_ERROR "Could not build the vendored ECM in ${_ecm_build}")
+      endif()
+    endif()
+    # The ECM found above is cached: replace it, or the vendored
+    # layer-shell-qt's find would keep the old one and fail.
+    set(ECM_DIR "${_ecm_config}" CACHE PATH "The directory containing ECMConfig.cmake" FORCE)
+  endif()
 
   # Switch off testing to accelerate 3rdparty builds
   set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
@@ -322,8 +393,6 @@ if(HUSKY_VENDOR_LAYERSHELLQT)
   # Let source files know to use vendored layer-shell-qt headers
   add_compile_definitions(HUSKY_USE_VENDORED_LAYERSHELLQT)
 else()
-  # REQUIRED with a version: fail loudly instead of linking a Qt5 build.
-  find_package(LayerShellQt 6 REQUIRED)
   message(STATUS "Using system LayerShellQt ${LayerShellQt_VERSION}")
 
   set(_LAYERSHELL_STATIC)
