@@ -58,6 +58,7 @@
         <file>interfaces/dock/ContainerItem.qml</file>
         <file>interfaces/dock/FashionTray.qml</file>
         <file>interfaces/dock/DateTimeItem.qml</file>
+        <file>interfaces/dock/SegmentDigit.qml</file>
         <file>interfaces/dock/ShowDesktopItem.qml</file>
         <file>interfaces/app_indicator/AppIndicator.qml</file>
         <file>interfaces/app_drawer/AppDrawer.qml</file>

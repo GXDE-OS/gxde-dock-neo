@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import QtQuick.Shapes
 
 // The clock. Efficient mode prints the time over the date; fashion mode
 // shows the round clock face of the original dock.
@@ -102,13 +103,67 @@ Item {
     }
   }
 
-  // Fashion mode: an orange-rimmed white dial with big hours and small
-  // minutes.
+  component MeridiemMark: Shape {
+    id: mark
+    property bool pm: false
+    property color color: "#002422"
+
+    // Each letter as rows of cells, "#" filled.
+    readonly property var letters: ({
+      A: ["####", "#..#", "####", "#..#", "#..#"],
+      P: ["####", "#..#", "####", "#...", "#..."],
+      M: ["#####", "#.#.#", "#.#.#", "#.#.#", "#.#.#"],
+    })
+
+    readonly property string outline: {
+      const cell = width / 10
+      let path = ""
+      let left = 0
+      for (const name of [pm ? "P" : "A", "M"]) {
+        const rows = letters[name]
+        for (let row = 0; row < rows.length; ++row) {
+          for (let col = 0; col < rows[row].length; ++col) {
+            if (rows[row][col] !== "#")
+              continue
+            const x = (left + col) * cell
+            const y = row * height / 5
+            path += "M " + x + " " + y + " h " + cell + " v " + height / 5
+                  + " h " + (-cell) + " Z "
+          }
+        }
+        left += rows[0].length + 1
+      }
+      return path
+    }
+
+    ShapePath {
+      fillColor: mark.color
+      strokeColor: "transparent"
+      strokeWidth: 0
+      PathSvg { path: mark.outline }
+    }
+  }
+
   Item {
     id: dial
     visible: root.metrics.fashion
-    readonly property real size: Math.min(root.width, root.height) * 0.8
-    anchors.centerIn: parent
+    readonly property int size: Math.floor(Math.min(root.width, root.height) * 0.8)
+    readonly property int hourHeight: Math.floor(size / 2.5)
+    readonly property int hourWidth: Math.floor(hourHeight * 8 / 18)
+    readonly property int minuteHeight: Math.floor(hourHeight / 2)
+    readonly property int minuteWidth: Math.floor(minuteHeight * 5 / 9)
+    readonly property int hourX: Math.floor(size / 2) - hourWidth * 2 + 1
+    readonly property int hourY: Math.floor(size / 2) - Math.floor(hourHeight / 2)
+    readonly property int minuteX: hourX + (hourWidth + 1) * 2 + 1
+    readonly property int minuteY: root.use24Hour ? hourY + minuteHeight : hourY + 1
+    readonly property int markWidth: (minuteWidth * 2 + 2) & ~1
+    readonly property string digits: {
+      const hours = root.now.getHours()
+      const shown = root.use24Hour ? hours : (hours + 11) % 12 + 1
+      return (shown < 10 ? "0" : "") + shown + Qt.formatTime(root.now, "mm")
+    }
+    x: Math.round((root.width - size) / 2)
+    y: Math.round((root.height - size) / 2)
     width: size
     height: size
 
@@ -135,26 +190,28 @@ Item {
       color: "white"
     }
 
-    Row {
-      anchors.centerIn: parent
-      spacing: 1
+    Repeater {
+      model: 4
+      SegmentDigit {
+        required property int index
+        readonly property bool hour: index < 2
+        digit: Number(dial.digits[index])
+        x: hour ? dial.hourX + index * (dial.hourWidth + 1)
+                : dial.minuteX + (index - 2) * (dial.minuteWidth + 1)
+        y: hour ? dial.hourY : dial.minuteY
+        width: hour ? dial.hourWidth : dial.minuteWidth
+        height: hour ? dial.hourHeight : dial.minuteHeight
+      }
+    }
 
-      Text {
-        text: {
-          const hours = root.now.getHours()
-          const shown = root.use24Hour ? hours : (hours + 11) % 12 + 1
-          return (shown < 10 ? "0" : "") + shown
-        }
-        color: "#002422"
-        font.pixelSize: dial.size / 2.5
-        font.weight: Font.Medium
-      }
-      Text {
-        text: Qt.formatTime(root.now, "mm")
-        color: "#002422"
-        font.pixelSize: dial.size / 5
-        font.weight: Font.Medium
-      }
+    MeridiemMark {
+      visible: !root.use24Hour
+      pm: root.now.getHours() > 11
+      opacity: 0.4
+      x: dial.minuteX
+      y: dial.hourY + dial.hourHeight - height
+      width: dial.markWidth
+      height: dial.markWidth / 2
     }
   }
 

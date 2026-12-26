@@ -6,6 +6,7 @@ BluetoothGlyph 1.0 BluetoothGlyph.qml
 ChoiceMenuItem 1.0 ChoiceMenuItem.qml
 ContainerItem 1.0 ContainerItem.qml
 DateTimeItem 1.0 DateTimeItem.qml
+SegmentDigit 1.0 SegmentDigit.qml
 DockIcon 1.0 DockIcon.qml
 DockItemArea 1.0 DockItemArea.qml
 DockLine 1.0 DockLine.qml
