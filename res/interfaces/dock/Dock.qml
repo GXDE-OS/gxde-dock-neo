@@ -500,10 +500,21 @@ Window {
       // from the edge the light comes from.
       Rectangle {
         id: panelBackground
-        readonly property real round: root.shownRadius
         // Whether the side into the screen is where the gradient starts.
         readonly property bool innerFirst: root.edge === "bottom" || root.edge === "right"
+
+        readonly property int glass: dockMetrics.modern ? 1 : 0
+        readonly property int glassEnds: dockMetrics.fashion ? glass : 0
+        readonly property real round: Math.max(0, root.shownRadius - glass)
         anchors.fill: parent
+        anchors.topMargin: root.edge === "bottom" ? glass
+                         : root.edge === "top" ? 0 : glassEnds
+        anchors.bottomMargin: root.edge === "top" ? glass
+                            : root.edge === "bottom" ? 0 : glassEnds
+        anchors.leftMargin: root.edge === "right" ? glass
+                          : root.edge === "left" ? 0 : glassEnds
+        anchors.rightMargin: root.edge === "left" ? glass
+                           : root.edge === "right" ? 0 : glassEnds
         topLeftRadius: root.edge === "bottom" || root.edge === "right" ? round : 0
         topRightRadius: root.edge === "bottom" || root.edge === "left" ? round : 0
         bottomLeftRadius: root.edge === "top" || root.edge === "right" ? round : 0
@@ -523,26 +534,46 @@ Window {
             color: panelBackground.innerFirst ? dockMetrics.panelColor : dockMetrics.panelLift
           }
         }
+
+        Rectangle {
+          id: sheen
+          readonly property real near: panelBackground.innerFirst ? 0 : 1
+          visible: dockMetrics.modern
+          anchors.fill: parent
+          topLeftRadius: parent.topLeftRadius
+          topRightRadius: parent.topRightRadius
+          bottomLeftRadius: parent.bottomLeftRadius
+          bottomRightRadius: parent.bottomRightRadius
+          gradient: Gradient {
+            orientation: root.vertical ? Gradient.Horizontal : Gradient.Vertical
+            GradientStop {
+              position: sheen.near
+              color: Qt.rgba(1, 1, 1, dockMetrics.glassSheen)
+            }
+            GradientStop {
+              position: Math.abs(sheen.near - 0.15)
+              color: Qt.rgba(1, 1, 1, dockMetrics.glassSheen * 0.45)
+            }
+            GradientStop {
+              position: Math.abs(sheen.near - 0.45)
+              color: Qt.rgba(1, 1, 1, 0)
+            }
+          }
+        }
       }
 
-      // The modern rim: a line of light along the panel's side into the
-      // screen, brightest in the middle and fading out towards the ends,
-      // as the original's window indicator does.
-      Rectangle {
-        // Clear of the round corners.
-        readonly property real inset: root.shownRadius
+      GlassRim {
+        readonly property int overrun: dockMetrics.fashion ? 0 : 2
         visible: dockMetrics.modern
-        x: root.vertical ? (root.edge === "left" ? parent.width - width : 0) : inset
-        y: root.vertical ? inset : (root.edge === "top" ? parent.height - height : 0)
-        width: root.vertical ? 1 : parent.width - 2 * inset
-        height: root.vertical ? parent.height - 2 * inset : 1
-        gradient: Gradient {
-          orientation: root.vertical ? Gradient.Vertical : Gradient.Horizontal
-          GradientStop { position: 0; color: "transparent" }
-          GradientStop { position: dockMetrics.fashion ? 0.5 : 0.15; color: dockMetrics.rimColor }
-          GradientStop { position: dockMetrics.fashion ? 0.5 : 0.85; color: dockMetrics.rimColor }
-          GradientStop { position: 1; color: "transparent" }
-        }
+        anchors.centerIn: parent
+        width: (root.vertical ? parent.height : parent.width) + 2 * overrun
+        height: root.vertical ? parent.width : parent.height
+        rotation: root.edge === "top" ? 180 : root.edge === "left" ? 90
+                : root.edge === "right" ? -90 : 0
+        radius: root.shownRadius
+        clearColor: dockMetrics.glassClear
+        panelColor: dockMetrics.panelColor
+        lightColor: dockMetrics.glassLight
       }
 
       // The items, laid out for the panel as it ends up, along the screen

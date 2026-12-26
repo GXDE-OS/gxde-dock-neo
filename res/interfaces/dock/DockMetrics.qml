@@ -91,13 +91,15 @@ QtObject {
   readonly property int shadowAlpha: 40
 
   // The modern look: light from the screen edge. The panel is a shade
-  // lighter on its side into the screen, with a line of light along that
+  // lighter on its side into the screen, with a glass edge along that
   // side; under the apps light rises from the edge, the original's
   // indicator bar at its core in fashion mode, the original's cell filled
   // with it in efficient mode.
   readonly property int panelRadius: !fashion ? 0 : modern ? 8 : fashionRadius
   readonly property color panelLift: Qt.rgba(0.15, 0.16, 0.18, opacity)
-  readonly property color rimColor: Qt.rgba(1, 1, 1, fashion ? 0.22 : 0.12)
+  readonly property color glassClear: Qt.rgba(1, 1, 1, fashion ? 0.08 : 0.05)
+  readonly property color glassLight: Qt.rgba(1, 1, 1, fashion ? 0.16 : 0.1)
+  readonly property real glassSheen: fashion ? 0.045 : 0.03
   // The fashion glow, as shares of the cell: how far along the edge, and
   // how far into the screen.
   readonly property real glowLength: 0.9

@@ -18,6 +18,7 @@
         <file>interfaces/dock/DockLine.qml</file>
         <file>interfaces/dock/DockShadow.qml</file>
         <file>interfaces/dock/ItemLight.qml</file>
+        <file>interfaces/dock/GlassRim.qml</file>
         <file>interfaces/dock/DockTip.qml</file>
         <file>interfaces/dock/ChoiceMenuItem.qml</file>
         <file>interfaces/dock/DockMenu.qml</file>
