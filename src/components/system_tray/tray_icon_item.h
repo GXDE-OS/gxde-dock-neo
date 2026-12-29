@@ -67,6 +67,11 @@ class TrayIconItem : public QObject {
   void MenuFetched(const QVariantList& items);
 
  private:
+  // The icon the app gives, by name or as a picture.
+  void LoadAppIcon();
+  // One for an app that gives none.
+  void LoadFallbackIcon();
+
   QString real_service_;
   QString real_path_;
 

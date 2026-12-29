@@ -106,9 +106,9 @@ Window {
       id: bubble
       anchors.fill: parent
       arrowDirection: root.metrics.arrowDirection
-      arrowWidth: 18
+      arrowWidth: root.metrics.popupArrowWidth
       arrowHeight: 10
-      radius: 6
+      radius: root.metrics.popupRadius
       // The original's popup frame keeps its content 8px off the edge.
       margin: 8
       backgroundColor: root.metrics.popupColor

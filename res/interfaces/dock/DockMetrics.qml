@@ -170,6 +170,17 @@ QtObject {
     : position === "left" ? Gx.ArrowRectangle.ArrowLeft
     : position === "right" ? Gx.ArrowRectangle.ArrowRight
     : Gx.ArrowRectangle.ArrowBottom
+  readonly property int popupArrowWidth: 18
+  readonly property int popupRadius: 6
+
+  // Where along a popup's edge of the given length its arrow can point: at
+  // an item in the corner of the screen it would stick out past the popup's
+  // rounded corner, and be cut off. The pixel more is for the border, half
+  // of which moves the corner in: the outline must not turn back on itself.
+  function arrowWithin(at, length) {
+    const inset = Math.min(popupRadius + popupArrowWidth / 2 + 1, length / 2)
+    return Math.max(inset, Math.min(at, length - inset))
+  }
 
   // Where a popup of the given size goes: off the side of the item away
   // from the screen edge, by gap, centred on the item along the dock and
@@ -187,13 +198,13 @@ QtObject {
                       screen.y + screen.height - height - margin)
       const x = position === "left" ? corner.x + item.width + gap
                                     : corner.x - gap - width
-      return { x: Math.round(x), y: y, arrow: Math.round(centre.y - y) }
+      return { x: Math.round(x), y: y, arrow: arrowWithin(Math.round(centre.y - y), height) }
     }
     const x = clamp(Math.round(centre.x - width / 2), screen.x + margin,
                     screen.x + screen.width - width - margin)
     const y = position === "top" ? corner.y + item.height + gap
                                  : corner.y - gap - height
-    return { x: x, y: Math.round(y), arrow: Math.round(centre.x - x) }
+    return { x: x, y: Math.round(y), arrow: arrowWithin(Math.round(centre.x - x), width) }
   }
 
   // How far the global point is off the dock, into the screen: how far an

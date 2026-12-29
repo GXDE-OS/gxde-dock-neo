@@ -17,11 +17,13 @@ T.Menu {
 
   readonly property bool wayland: Qt.platform.pluginName.startsWith("wayland")
   readonly property int radius: control.look.radius
-  // Room for a shadow around the panel, on X11 only. On Wayland the panel
-  // fills the window: the compositor places and flips popups by their
-  // windows, and room around the panel would end up between a menu and its
-  // submenu.
-  readonly property int shadowMargin: control.look.shadowMargin(wayland)
+  // Room for a shadow around the panel. Wayland compositors shadow only
+  // some clients' popups, so the menu draws its own there too, and
+  // excludeShadow keeps it out of how they place the window.
+  readonly property int shadowMargin: control.look.shadowMargin
+  // Qt grows popup windows by negative insets on X11 only; on Wayland the
+  // room is padding.
+  readonly property int windowMargin: wayland ? shadowMargin : 0
   property bool blurBehind: false
   // Whether any item shows an icon, or can be checked: all texts then
   // start after them.
@@ -47,17 +49,17 @@ T.Menu {
   implicitHeight: Math.ceil(Math.max(implicitBackgroundHeight + topInset + bottomInset,
                                      contentHeight + topPadding + bottomPadding))
 
-  leftPadding: 0
-  rightPadding: 0
-  topPadding: control.look.verticalPadding
-  bottomPadding: control.look.verticalPadding
+  leftPadding: windowMargin
+  rightPadding: windowMargin
+  topPadding: control.look.verticalPadding + windowMargin
+  bottomPadding: control.look.verticalPadding + windowMargin
   margins: 0
   overlap: 0
   popupType: T.Popup.Window
-  leftInset: -shadowMargin
-  rightInset: -shadowMargin
-  topInset: -shadowMargin
-  bottomInset: -shadowMargin
+  leftInset: windowMargin - shadowMargin
+  rightInset: windowMargin - shadowMargin
+  topInset: windowMargin - shadowMargin
+  bottomInset: windowMargin - shadowMargin
 
   // Qt opens a window menu at the pointer, whatever position it is given.
   // Wayland does not tell it where the pointer is, and it takes the corner
@@ -73,7 +75,7 @@ T.Menu {
   // menu shows, and a hidden one is 0 high.
   function measure() {
     let width = look.minimumWidth
-    let height = topPadding + bottomPadding
+    let height = 2 * look.verticalPadding
     for (let i = 0; i < count; ++i) {
       const entry = itemAt(i)
       if (entry) {
@@ -81,7 +83,7 @@ T.Menu {
         height += entry.height
       }
     }
-    return Qt.size(width + leftPadding + rightPadding, height)
+    return Qt.size(width, height)
   }
 
   // Opens the menu with its panel's top left corner at a global point,
@@ -93,7 +95,9 @@ T.Menu {
     const corner = item.mapToGlobal(0, 0)
     anchorPoint.parent = item
     anchorPoint.x = Math.round(left - corner.x)
-    anchorPoint.y = Math.round(top - corner.y)
+    // On Wayland the menu goes below the point, itself a pixel high. A menu
+    // that then reached a pixel off the screen would be flipped above it.
+    anchorPoint.y = Math.round(top - corner.y) - (wayland ? 1 : 0)
     placeOnOpen = !wayland
     popup(anchorPoint, 0, 0)
   }
@@ -129,10 +133,34 @@ T.Menu {
     }
   }
 
-  function updateBlur() {
+  // The menu's own window, once it has one.
+  function ownWindow() {
     const window = background.Window.window
-    if (!opened || !window || (parent && window === parent.Window.window))
+    return window && !(parent && window === parent.Window.window) ? window : null
+  }
+
+  // Tells a Wayland compositor that the shadow room is not part of the
+  // menu: it would end up between a menu and its submenu, or a menu and the
+  // screen edge. It has to know before it first places the window.
+  function excludeShadow() {
+    const window = ownWindow()
+    if (!wayland || !window)
       return
+    DockWindow.prepareShadowedPopup(window) // qmllint disable unqualified
+    Gx.WindowEffects.setWindowMargins(window, shadowMargin, shadowMargin, shadowMargin, shadowMargin)
+    // Qt hands what is over a submenu to the submenu, and would count its
+    // shadow room.
+    background.parent.containmentMask = panel
+  }
+
+  function updateBlur() {
+    const window = ownWindow()
+    if (!opened || !window)
+      return
+    // The shadow takes no clicks: a submenu's lies over its menu.
+    if (wayland)
+      DockWindow.setWindowRect(window, // qmllint disable unqualified
+                               panel.mapToItem(null, 0, 0, panel.width, panel.height))
     blurBehind = control.look.blur && Gx.WindowEffects.isBlurSupported()
     if (blurBehind)
       Gx.WindowEffects.setBlurBehind(window, panel.mapToItem(null, 0, 0, panel.width, panel.height),
@@ -142,8 +170,8 @@ T.Menu {
   // Before Qt 6.11.1 a popup window that follows the menu's implicit size
   // loses the negative insets, and with them the shadow room.
   function fitWindow() {
-    const window = background.Window.window
-    if (!opened || !window || (parent && window === parent.Window.window))
+    const window = ownWindow()
+    if (!opened || !window)
       return
     const insetsWidth = -Math.min(0, leftInset) - Math.min(0, rightInset)
     const insetsHeight = -Math.min(0, topInset) - Math.min(0, bottomInset)
@@ -224,9 +252,10 @@ T.Menu {
       radius: control.look.highlightRadius
       // A highlight close to a rounded corner of the panel follows it.
       readonly property real cornerRadius: control.radius - control.look.highlightInset
-      readonly property real topGap: control.topPadding + y - list.contentY - control.look.highlightInset
-      readonly property real bottomGap: control.height - control.topPadding - y + list.contentY
-                                        - height - control.look.highlightInset
+      readonly property real topGap: control.look.verticalPadding + y - list.contentY
+                                     - control.look.highlightInset
+      readonly property real bottomGap: list.height + control.look.verticalPadding - y
+                                        + list.contentY - height - control.look.highlightInset
       topLeftRadius: Math.max(radius, cornerRadius - topGap)
       topRightRadius: topLeftRadius
       bottomLeftRadius: Math.max(radius, cornerRadius - bottomGap)
@@ -256,6 +285,8 @@ T.Menu {
   background: Item {
     implicitWidth: control.look.minimumWidth + 2 * control.shadowMargin
     implicitHeight: 20 + 2 * control.shadowMargin
+
+    Window.onWindowChanged: control.excludeShadow()
 
     // The shadow only outside the panel, which is see-through over a blur.
     Item {
@@ -303,8 +334,16 @@ T.Menu {
       anchors.margins: control.shadowMargin
       radius: control.radius
       color: control.look.panelColor(control.blurBehind)
-      border.width: 1
-      border.color: control.look.borderColor
+
+      // Over the panel's colour: as the panel's own border, it would lie on
+      // the bare blur.
+      Rectangle {
+        anchors.fill: parent
+        radius: parent.radius
+        color: "transparent"
+        border.width: 1
+        border.color: control.look.borderColor
+      }
     }
   }
 

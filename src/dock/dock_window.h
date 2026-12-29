@@ -80,6 +80,11 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
   /// its own coordinates: input and drawing elsewhere go to what is below.
   Q_INVOKABLE void setWindowRect(QWindow* window, const QRect& rect);
 
+  /// Prepares a Wayland popup that draws its own shadow, before it shows:
+  /// creates its native window, for its margins to be set on, and has the
+  /// compositor know them before the first frame.
+  Q_INVOKABLE void prepareShadowedPopup(QWindow* window);
+
   /// Watches the dock window for a button release that never comes.
   bool eventFilter(QObject* watched, QEvent* event) override;
 

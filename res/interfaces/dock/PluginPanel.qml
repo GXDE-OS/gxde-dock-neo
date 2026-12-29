@@ -168,11 +168,13 @@ T.Popup {
        : parent.height - height
       width: implicitWidth
       height: implicitHeight
-      arrowPosition: control.metrics.vertical ? control.arrowAt - y : control.arrowAt
+      arrowPosition: control.metrics.vertical
+                     ? control.metrics.arrowWithin(control.arrowAt - y, height)
+                     : control.metrics.arrowWithin(control.arrowAt, width)
       arrowDirection: control.metrics.arrowDirection
-      arrowWidth: 18
+      arrowWidth: control.metrics.popupArrowWidth
       arrowHeight: 10
-      radius: 6
+      radius: control.metrics.popupRadius
       // The original's popup frame keeps its content 8px off the edge.
       margin: 8
       backgroundColor: control.metrics.popupColor

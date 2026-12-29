@@ -36,6 +36,21 @@
 namespace panel {
 namespace frontend {
 
+namespace {
+
+// Symbolic icons are drawn in one colour, for whoever shows them to choose.
+void PaintWhite(QImage* image) {
+  for (int y = 0; y < image->height(); ++y) {
+    QRgb* line = reinterpret_cast<QRgb*>(image->scanLine(y));
+    for (int x = 0; x < image->width(); ++x) {
+      const int alpha = qAlpha(line[x]);
+      if (alpha > 0) line[x] = qRgba(255, 255, 255, alpha);
+    }
+  }
+}
+
+}  // namespace
+
 TrayIconItem::TrayIconItem(const QString& service, QObject* parent)
     : QObject(parent) {
   if (service.isEmpty()) {
@@ -124,9 +139,37 @@ void TrayIconItem::Scroll(int delta) {
 }
 
 void TrayIconItem::UpdateIcon() {
-  if (!dbus_ || !dbus_->isValid()) return;
+  LoadAppIcon();
+  if (icon_image_.isNull()) LoadFallbackIcon();
+}
 
-  QImage result;
+void TrayIconItem::LoadFallbackIcon() {
+  // An app that gives no icon at all would leave a blank cell to guess at.
+  QStringList names;
+  if (!app_id_.isEmpty()) {
+    names << app_id_ << app_id_ + QStringLiteral("-symbolic");
+  }
+  // Kylin's on-screen keyboard installs its icon under another name than
+  // its id, and gives an empty one outside of UKUI.
+  if (app_id_ == QLatin1String("kylin-virtual-keyboard")) {
+    names << QStringLiteral("ukui-virtual-keyboard-symbolic");
+  }
+  names << QStringLiteral("application-x-executable");
+  for (const QString& name : names) {
+    const QIcon icon = QIcon::fromTheme(name);
+    if (icon.isNull()) continue;
+    QImage image = icon.pixmap(24, 24).toImage()
+                       .convertToFormat(QImage::Format_ARGB32);
+    if (image.isNull()) continue;
+    if (name.endsWith(QLatin1String("-symbolic"))) PaintWhite(&image);
+    icon_image_ = image;
+    emit IconChanged();
+    return;
+  }
+}
+
+void TrayIconItem::LoadAppIcon() {
+  if (!dbus_ || !dbus_->isValid()) return;
 
   QString icon_name = dbus_->property("IconName").toString();
   QString icon_theme_path = dbus_->property("IconThemePath").toString();
@@ -158,15 +201,7 @@ void TrayIconItem::UpdateIcon() {
     if (!final_icon.isNull()) {
       QImage img = final_icon.pixmap(24, 24).toImage()
                               .convertToFormat(QImage::Format_ARGB32);
-      if (is_symbolic) {
-        for (int y = 0; y < img.height(); ++y) {
-          QRgb* line = reinterpret_cast<QRgb*>(img.scanLine(y));
-          for (int x = 0; x < img.width(); ++x) {
-            int a = qAlpha(line[x]);
-            if (a > 0) line[x] = qRgba(255, 255, 255, a);
-          }
-        }
-      }
+      if (is_symbolic) PaintWhite(&img);
       // Coloured icons are shown as the app made them, like the original
       // dock does.
       icon_image_ = img;

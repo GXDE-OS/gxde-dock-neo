@@ -21,6 +21,19 @@
 namespace panel {
 namespace frontend {
 
+namespace {
+
+// Nothing to show. A new QImage holds whatever was in its memory, which
+// would show as a square of some colour.
+QImage BlankImage(QSize* size) {
+  QImage blank(1, 1, QImage::Format_ARGB32);
+  blank.fill(Qt::transparent);
+  if (size) *size = blank.size();
+  return blank;
+}
+
+}  // namespace
+
 TrayIconImageHandler::TrayIconImageHandler(SystemTrayHandler* handler)
     : QQuickImageProvider(QQuickImageProvider::Image),
       handler_(handler) {}
@@ -32,14 +45,12 @@ QImage TrayIconImageHandler::requestImage(const QString& id, QSize* size,
   bool ok = false;
   int key = (sep > 0 ? id.left(sep) : id).toInt(&ok);
   if (!ok || !handler_) {
-    if (size) *size = QSize(1, 1);
-    return QImage(1, 1, QImage::Format_ARGB32);
+    return BlankImage(size);
   }
 
   QImage img = handler_->GetIconImage(key);
   if (img.isNull()) {
-    if (size) *size = QSize(1, 1);
-    return QImage(1, 1, QImage::Format_ARGB32);
+    return BlankImage(size);
   }
 
   if (requested_size.isValid() && requested_size != img.size())

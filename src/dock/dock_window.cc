@@ -2,6 +2,7 @@
 
 #include "src/dock/dock_window.h"
 
+#include <wayland-client-protocol.h>
 #include <xcb/shape.h>
 #include <xcb/xcb.h>
 #include <xcb/xfixes.h>
@@ -12,11 +13,13 @@
 #include <QCoreApplication>
 #include <QEvent>
 #include <QGuiApplication>
+#include <QLibraryInfo>
 #include <QMouseEvent>
 #include <QPointingDevice>
 #include <QQuickWindow>
 #include <QScreen>
 #include <QStringList>
+#include <QVersionNumber>
 
 #include "absl/log/log.h"
 
@@ -152,6 +155,25 @@ void DockWindow::attach(QQuickWindow* window) {
 // never comes: the item pressed would keep the pointer to itself, leaving
 // the dock dead to it, and a drag would never end.
 bool DockWindow::eventFilter(QObject* watched, QEvent* event) {
+  if (watched != window_ && event->type() == QEvent::Expose) {
+    // A shadowed popup, about to draw its first frame. Qt has sent its
+    // margins, but would only commit them with that frame, which also maps
+    // the popup. flakewm starts its fade-in on the map, before it takes the
+    // margins in, and blurs beside the panel until the fade ends. A commit
+    // without a frame gets them there first.
+    auto* popup = qobject_cast<QWindow*>(watched);
+    if (popup != nullptr && popup->isExposed()) {
+      popup->removeEventFilter(this);
+      // The window id is the wl_surface since Qt 6.9, and only a number
+      // before, where nothing public gives the surface: the blur is off
+      // during the fade there.
+      static const bool id_is_surface =
+        QLibraryInfo::version() >= QVersionNumber(6, 9);
+      if (id_is_surface && popup->winId() != 0) {
+        wl_surface_commit(reinterpret_cast<wl_surface*>(popup->winId()));
+      }
+    }
+  }
   if (watched == window_) {
     switch (event->type()) {
       case QEvent::Leave:
@@ -269,6 +291,12 @@ void DockWindow::place(int width, int height) {
   if (!window_->isVisible()) {
     window_->show();
   }
+}
+
+void DockWindow::prepareShadowedPopup(QWindow* window) {
+  if (window == nullptr || x11_) return;
+  if (window->handle() == nullptr) window->create();
+  window->installEventFilter(this);
 }
 
 void DockWindow::setWindowRect(QWindow* window, const QRect& rect) {
