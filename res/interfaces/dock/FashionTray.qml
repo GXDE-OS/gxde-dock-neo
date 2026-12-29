@@ -7,9 +7,10 @@ import QtQuick.Shapes
 // plates, a group of held icons behind a splitter of its own, and the
 // arrow button that folds the tray.
 //
-// Folded, only the held icons stay, after the button, and an icon that
-// asks for attention shows next to them for a while. Dragging an icon
-// reorders it, and moves it between the held and the other icons.
+// Folded, only the held icons stay, after the button, and next to them the
+// last icon that appeared, changed its picture or asked for attention,
+// until it is clicked. Dragging an icon reorders it, and moves it between
+// the held and the other icons.
 //
 // Positions are worked out along the dock: left to right above or below
 // the screen, top to bottom beside it.
@@ -26,7 +27,7 @@ Item {
   }
   readonly property int cell: metrics.fashionTrayCell
   readonly property int spacing: metrics.fashionTraySpacing
-  // The icon shown by the folded tray because it asks for attention.
+  // The icon the folded tray keeps out because it has news.
   property string attentionService: ""
 
   // Positions along the tray; an empty group takes no room. A group that
@@ -60,20 +61,21 @@ Item {
     return Math.round(((vertical ? width : height) - (vertical ? item.width : item.height)) / 2)
   }
 
-  // While folded, one icon asking for attention at a time shows, for 3s
-  // at least before another one may take its place.
-  function noteAttention(service, attention) {
-    if (expanded)
+  // While folded, one icon with news shows at a time, for 3s at least
+  // before another one may take its place.
+  function noteNews(icon) {
+    if (expanded || !icon.is_visible || icon.held || attentionHold.running
+        || attentionService === icon.service)
       return
-    if (attention) {
-      if (attentionHold.running || attentionService === service)
-        return
-      attentionService = service
-    } else if (attentionService === service) {
-      attentionService = ""
-    } else {
+    attentionService = icon.service
+    attentionHold.restart()
+  }
+
+  // Clicked, the icon folds away again.
+  function dropNews(service) {
+    if (attentionService !== service)
       return
-    }
+    attentionService = ""
     attentionHold.restart()
   }
 
@@ -82,9 +84,11 @@ Item {
     attentionHold.restart()
   }
 
+  // Runs from the start: the icons already there are no news.
   Timer {
     id: attentionHold
     interval: 3000
+    running: true
   }
 
   Rectangle {
@@ -131,7 +135,13 @@ Item {
           cellWidth: root.cell
           cellHeight: root.cell
           plate: true
-          onNeeds_attentionChanged: root.noteAttention(service, needs_attention)
+          Component.onCompleted: root.noteNews(icon)
+          onIs_visibleChanged: root.noteNews(icon)
+          onIcon_revisionChanged: root.noteNews(icon)
+          onNeeds_attentionChanged: {
+            if (needs_attention)
+              root.noteNews(icon)
+          }
           onDragStarted: (pos) => root.startDrag(icon, pos)
           onDragMoved: (pos) => root.moveDrag(icon, pos)
           onDragEnded: (pos) => root.endDrag(icon, pos)
@@ -304,11 +314,12 @@ Item {
 
       delegate: TrayIcon {
         metrics: root.metrics
-        shown: is_visible && service === root.attentionService
+        shown: is_visible && !held && service === root.attentionService
         cellWidth: root.cell
         cellHeight: root.cell
         plate: true
         draggable: false
+        onUsed: root.dropNews(service)
       }
     }
   }

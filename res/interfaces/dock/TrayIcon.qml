@@ -46,6 +46,9 @@ Item {
   signal dragEnded(point pos)
   // The end of a system drag, wherever it was dropped.
   signal systemDragFinished()
+  // The icon was clicked, with any button; by the right one, once the menu
+  // it opened is gone.
+  signal used()
 
   width: shown ? cellWidth : 0
   height: cellHeight
@@ -60,8 +63,10 @@ Item {
       if (service !== root.service)
         return
       root.menuPending = false
-      if (items.length === 0)
+      if (items.length === 0) {
+        root.used()
         return
+      }
       menu.load(items)
       menu.openAt(area, root.menuPos.x, root.menuPos.y)
     }
@@ -71,7 +76,10 @@ Item {
     id: menu
     service: root.service
     onOpened: root.metrics.menuOpen = true
-    onClosed: root.metrics.menuOpen = false
+    onClosed: {
+      root.metrics.menuOpen = false
+      root.used()
+    }
   }
 
   // The dragged icon leaves an empty place behind.
@@ -136,15 +144,19 @@ Item {
     onLeftClicked: {
       const p = globalPoint()
       TrayHandler.activate(root.service, p.x, p.y) // qmllint disable unqualified
+      root.used()
     }
     onMiddleClicked: {
       const p = globalPoint()
       TrayHandler.secondaryActivate(root.service, p.x, p.y) // qmllint disable unqualified
+      root.used()
     }
     onRightClicked: {
       const p = globalPoint()
       root.menuPos = Qt.point(mouseX, mouseY)
       root.menuPending = TrayHandler.contextMenu(root.service, p.x, p.y) // qmllint disable unqualified
+      if (!root.menuPending)
+        root.used()
     }
     onWheel: (wheel) => TrayHandler.scroll(root.service, wheel.angleDelta.y) // qmllint disable unqualified
 
