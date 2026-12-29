@@ -12,6 +12,12 @@ T.MenuItem {
 
   readonly property MenuLookBase look: menu && menu.look ? menu.look : MenuLook
 
+  // The item of a submenu that is not listed keeps no height: a menu counts
+  // its items as hidden until it shows.
+  readonly property bool listed: !subMenu || subMenu.listed !== false
+  visible: listed
+  height: listed ? implicitHeight : 0
+
   readonly property bool dtk2: control.look.dtk2
   readonly property bool hasIcon: icon.name !== "" || icon.source.toString() !== ""
   readonly property bool iconColumn: menu && menu.hasIcons !== undefined ? menu.hasIcons : hasIcon

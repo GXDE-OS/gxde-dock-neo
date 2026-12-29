@@ -742,6 +742,22 @@ Window {
               }
             }
 
+            // Efficient mode (GXDE): Centered icons mode
+            DockMenu {
+              title: qsTr("Icon Position")
+              listed: !dockMetrics.fashion && dockMetrics.modern
+              ChoiceMenuItem {
+                text: root.vertical ? qsTr("Align Top") : qsTr("Align Left")
+                selected: !DockSettings.centered // qmllint disable unqualified
+                onTriggered: DockSettings.centered = false // qmllint disable unqualified
+              }
+              ChoiceMenuItem {
+                text: qsTr("Center")
+                selected: DockSettings.centered // qmllint disable unqualified
+                onTriggered: DockSettings.centered = true // qmllint disable unqualified
+              }
+            }
+
             DockMenu {
               title: qsTr("Size")
               // The three sizes of the original dock.
@@ -864,15 +880,42 @@ Window {
           }
         }
 
-        // Efficient mode: the launcher and the apps from the start of the
-        // edge, the rest at its end.
         DockLine {
+          id: efficientStart
           visible: !dockMetrics.fashion
           vertical: root.vertical
           x: root.vertical ? Math.round((parent.width - width) / 2) : dockMetrics.panelMargin
           y: root.vertical ? dockMetrics.panelMargin : Math.round((parent.height - height) / 2)
 
           LauncherItem { metrics: dockMetrics }
+        }
+
+        DockLine {
+          id: efficientRow
+
+          readonly property bool centered: dockMetrics.modern
+                                           && DockSettings.centered // qmllint disable unqualified
+          readonly property int start: {
+            const from = root.vertical ? efficientStart.y + efficientStart.height
+                                       : efficientStart.x + efficientStart.width
+            if (!centered)
+              return from
+            const to = root.vertical ? efficientEnd.y : efficientEnd.x
+            const length = root.vertical ? height : width
+            return from + Math.max(0, Math.round((to - from - length) / 2))
+          }
+          // Slides there when the choice changes, or apps come and go.
+          property real along: start
+          Behavior on along {
+            enabled: efficientRow.visible && !root.morphing && root.settledLength > 0
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+          }
+
+          visible: !dockMetrics.fashion
+          vertical: root.vertical
+          x: root.vertical ? Math.round((parent.width - width) / 2) : Math.round(along)
+          y: root.vertical ? Math.round(along) : Math.round((parent.height - height) / 2)
+
           Repeater {
             id: efficientApps
             model: dockMetrics.fashion ? null : TaskModel // qmllint disable unqualified
@@ -881,6 +924,7 @@ Window {
         }
 
         DockLine {
+          id: efficientEnd
           visible: !dockMetrics.fashion
           vertical: root.vertical
           x: root.vertical ? Math.round((parent.width - width) / 2) : parent.width - width

@@ -12,6 +12,8 @@ T.Menu {
 
   // MenuLook, or AppMenuLook for an app item's menu.
   property MenuLookBase look: MenuLook
+  // Whether the menu this is a submenu of lists it.
+  property bool listed: true
 
   readonly property bool wayland: Qt.platform.pluginName.startsWith("wayland")
   readonly property int radius: control.look.radius

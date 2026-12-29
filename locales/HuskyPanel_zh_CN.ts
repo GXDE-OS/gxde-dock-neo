@@ -542,6 +542,26 @@
     </message>
     <message>
         <location filename="../res/interfaces/dock/Dock.qml" line="584"/>
+        <source>Icon Position</source>
+        <translation>图标位置</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="584"/>
+        <source>Align Top</source>
+        <translation>靠上</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="584"/>
+        <source>Align Left</source>
+        <translation>靠左</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="584"/>
+        <source>Center</source>
+        <translation>居中</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="584"/>
         <source>Size</source>
         <translation>大小</translation>
     </message>

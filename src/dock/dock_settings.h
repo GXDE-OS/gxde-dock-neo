@@ -17,8 +17,9 @@ namespace dock {
  *
  * @details @c com.deepin.dde.dock holds the display mode, icon size, the
  *          docked apps, the position, the hide mode and window splitting; @c com.deepin.dde.appearance holds the panel opacity.
- *          Whether the dock wears its modern look is this dock's own, kept
- *          in its settings file: the original knows no such mode.
+ *          Whether the dock wears its modern look, and whether its apps
+ *          are centred, are this dock's own, kept in its settings file:
+ *          the original knows neither.
  *          A missing schema is not an error: the defaults below apply and
  *          changes live only for the session.
  */
@@ -28,6 +29,10 @@ class DockSettings : public QObject {
     NOTIFY DisplayModeChanged)
   /// The modern look of either mode.
   Q_PROPERTY(bool modern READ Modern WRITE SetModern NOTIFY ModernChanged)
+  /// Whether efficient mode's modern look has the apps in the middle of the
+  /// room between the launcher and the tray, rather than by the launcher.
+  Q_PROPERTY(bool centered READ Centered WRITE SetCentered
+    NOTIFY CenteredChanged)
   Q_PROPERTY(int iconSize READ IconSize WRITE SetIconSize
     NOTIFY IconSizeChanged)
   Q_PROPERTY(qreal opacity READ Opacity NOTIFY OpacityChanged)
@@ -56,6 +61,9 @@ class DockSettings : public QObject {
   bool Modern() const { return modern_; }
   void SetModern(bool modern);
 
+  bool Centered() const { return centered_; }
+  void SetCentered(bool centered);
+
   int IconSize() const { return icon_size_; }
   void SetIconSize(int size);
 
@@ -77,6 +85,7 @@ class DockSettings : public QObject {
  signals:
   void DisplayModeChanged();
   void ModernChanged();
+  void CenteredChanged();
   void IconSizeChanged();
   void OpacityChanged();
   void DockedAppsChanged();
@@ -105,6 +114,7 @@ class DockSettings : public QObject {
 
   bool fashion_mode_ = false;
   bool modern_ = false;
+  bool centered_ = false;
   int icon_size_ = kIconSizeMedium;
   qreal opacity_ = 0.4;
   QStringList docked_apps_;

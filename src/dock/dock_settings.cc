@@ -29,6 +29,7 @@ constexpr char kKeyWindowSplit[] = "window-split";
 constexpr char kOwnOrganization[] = "GXDE";
 constexpr char kOwnApplication[] = "gxde-dock-neo";
 constexpr char kKeyModern[] = "Appearance/Modern";
+constexpr char kKeyCentered[] = "Appearance/Centered";
 
 // The daemon stores docked apps as "/S@<desktop id without .desktop>".
 constexpr char kDockedAppPrefix[] = "/S@";
@@ -82,9 +83,10 @@ DockSettings::DockSettings(QObject* parent) : QObject(parent) {
   appearance_gsettings_ = OpenSettings(kAppearanceSchema, kKeyOpacity);
 
   ReadDisplayMode();
-  modern_ = QSettings(QLatin1String(kOwnOrganization),
-    QLatin1String(kOwnApplication)).value(QLatin1String(kKeyModern),
-    false).toBool();
+  const QSettings own{QLatin1String(kOwnOrganization),
+    QLatin1String(kOwnApplication)};
+  modern_ = own.value(QLatin1String(kKeyModern), false).toBool();
+  centered_ = own.value(QLatin1String(kKeyCentered), false).toBool();
   ReadIconSize();
   ReadOpacity();
   ReadDockedApps();
@@ -202,6 +204,16 @@ void DockSettings::SetModern(bool modern) {
     .setValue(QLatin1String(kKeyModern), modern);
   modern_ = modern;
   emit ModernChanged();
+}
+
+void DockSettings::SetCentered(bool centered) {
+  if (centered == centered_) {
+    return;
+  }
+  QSettings(QLatin1String(kOwnOrganization), QLatin1String(kOwnApplication))
+    .setValue(QLatin1String(kKeyCentered), centered);
+  centered_ = centered;
+  emit CenteredChanged();
 }
 
 void DockSettings::SetFashionMode(bool fashion) {
