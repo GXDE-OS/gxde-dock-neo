@@ -39,6 +39,10 @@ class BatteryInfo : public QObject {
 
   static bool HasBuiltinBattery();
   static QVariantList GetBuiltinBatteries();
+  /// All built-in batteries as one, as the system counts them; empty without
+  /// any. "plugged" stays true once they are full, "capacity" is their
+  /// health in percent, or 0 when unknown.
+  static QVariantMap GetCombinedBattery();
   static QVariantList GetExternalBatteries();
   static QString GetPerformanceProfile();
 

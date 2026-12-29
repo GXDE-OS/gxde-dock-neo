@@ -99,6 +99,9 @@ class DockSettings : public QObject {
   static void OnAppearanceKeyChanged(GSettings* settings, const char* key,
     void* self);
 
+  /// On the first start only: carries over the original dock's Deepin V20
+  /// and V23 modes, which this dock does not have, to its GXDE looks.
+  void AdoptOriginalMode();
   void ReadDisplayMode();
   void ReadIconSize();
   void ReadOpacity();
@@ -113,7 +116,7 @@ class DockSettings : public QObject {
   GSettings* appearance_gsettings_ = nullptr;
 
   bool fashion_mode_ = false;
-  bool modern_ = false;
+  bool modern_ = true;
   bool centered_ = false;
   int icon_size_ = kIconSizeMedium;
   qreal opacity_ = 0.4;

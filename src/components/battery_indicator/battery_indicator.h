@@ -46,6 +46,11 @@ class BatteryIndicator : public QObject {
     READ GetBuiltinBatteries
     NOTIFY BatteryStatusChanged)
 
+  /// All built-in batteries as one; empty without any.
+  Q_PROPERTY(QVariantMap combined_battery
+    READ GetCombinedBattery
+    NOTIFY BatteryStatusChanged)
+
   Q_PROPERTY(QVariantList external_batteries
     READ GetExternalBatteries
     NOTIFY BatteryStatusChanged)
@@ -66,6 +71,7 @@ class BatteryIndicator : public QObject {
   bool GetIsCharging() const;
   bool GetHasBuiltinBattery() const;
   QVariantList GetBuiltinBatteries() const;
+  QVariantMap GetCombinedBattery() const;
   QVariantList GetExternalBatteries() const;
   QString GetPerformanceProfile() const;
   bool GetIsSleepInhibited() const;

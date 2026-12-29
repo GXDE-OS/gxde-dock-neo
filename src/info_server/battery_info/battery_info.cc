@@ -33,6 +33,18 @@
 namespace panel {
 namespace backend {
 
+namespace {
+
+/// A battery that runs the computer and is in its bay: UPower also lists
+/// empty bays.
+bool IsBuiltinBattery(const QDBusInterface& device) {
+  return device.property("Type").toInt() == 2
+      && device.property("PowerSupply").toBool()
+      && device.property("IsPresent").toBool();
+}
+
+}  // namespace
+
 BatteryInfo::BatteryInfo(QObject* parent) : QObject(parent) {
   QDBusConnection::systemBus().connect(
     DBUS_UPOWER_SERVICE, DBUS_UPOWER_DISPLAY_SERVICE_PATH,
@@ -80,8 +92,7 @@ bool BatteryInfo::HasBuiltinBattery() {
     QDBusInterface dev(DBUS_UPOWER_SERVICE, path.path(),
       DBUS_UPOWER_DEVICE_INTERFACE, QDBusConnection::systemBus());
     if (!dev.isValid()) continue;
-    if (dev.property("Type").toInt() == 2 &&
-        dev.property("PowerSupply").toBool()) {
+    if (IsBuiltinBattery(dev)) {
       return true;
     }
   }
@@ -101,10 +112,7 @@ QVariantList BatteryInfo::GetBuiltinBatteries() {
     QDBusInterface dev(DBUS_UPOWER_SERVICE, path.path(),
       DBUS_UPOWER_DEVICE_INTERFACE, QDBusConnection::systemBus());
     if (!dev.isValid()) continue;
-    if (dev.property("Type").toInt() != 2 ||
-        !dev.property("PowerSupply").toBool()) {
-      continue;
-    }
+    if (!IsBuiltinBattery(dev)) continue;
 
     QVariantMap entry;
 
@@ -112,7 +120,7 @@ QVariantList BatteryInfo::GetBuiltinBatteries() {
     entry["name"] = model.isEmpty()
       ? QStringLiteral("Built-in Battery") : model;
 
-    entry["percentage"] = dev.property("Percentage").toInt();
+    entry["percentage"] = qRound(dev.property("Percentage").toDouble());
 
     int state = dev.property("State").toInt();
     bool charging = (state == 1 || state == 5);
@@ -146,6 +154,61 @@ QVariantList BatteryInfo::GetBuiltinBatteries() {
     result.append(entry);
   }
   return result;
+}
+
+QVariantMap BatteryInfo::GetCombinedBattery() {
+  QDBusInterface upower(DBUS_UPOWER_SERVICE, DBUS_UPOWER_PATH,
+    DBUS_UPOWER_INTERFACE, QDBusConnection::systemBus());
+  if (!upower.isValid()) return {};
+
+  QDBusReply<QList<QDBusObjectPath>> reply = upower.call("EnumerateDevices");
+  if (!reply.isValid()) return {};
+
+  // UPower's display device sums up everything but the health. Weigh that by
+  // energy, and leave it unknown rather than show one battery's for all.
+  int count = 0;
+  bool complete = true;
+  double full = 0;
+  double design = 0;
+  double reported = 0;
+  for (const QDBusObjectPath& path : reply.value()) {
+    QDBusInterface dev(DBUS_UPOWER_SERVICE, path.path(),
+      DBUS_UPOWER_DEVICE_INTERFACE, QDBusConnection::systemBus());
+    if (!dev.isValid() || !IsBuiltinBattery(dev)) continue;
+    const double pack_full = dev.property("EnergyFull").toDouble();
+    const double pack_design = dev.property("EnergyFullDesign").toDouble();
+    ++count;
+    complete = complete && pack_full > 0 && pack_design > 0;
+    full += pack_full;
+    design += pack_design;
+    reported = dev.property("Capacity").toDouble();
+  }
+  if (count == 0) return {};
+
+  double health = 0;
+  if (complete) {
+    health = full / design * 100;
+  } else if (count == 1) {
+    health = reported;
+  }
+
+  QDBusInterface display(DBUS_UPOWER_SERVICE,
+    DBUS_UPOWER_DISPLAY_SERVICE_PATH, DBUS_UPOWER_DEVICE_INTERFACE,
+    QDBusConnection::systemBus());
+  if (!display.isValid()) return {};
+
+  const int state = display.property("State").toInt();
+  const bool charging = state == 1 || state == 5;
+  const bool fully_charged = state == 4;
+  return {
+    {"percentage", qRound(display.property("Percentage").toDouble())},
+    {"is_charging", charging},
+    {"fully_charged", fully_charged},
+    {"plugged", charging || fully_charged},
+    {"seconds_remaining", display.property(
+      charging ? "TimeToFull" : "TimeToEmpty").toLongLong()},
+    {"capacity", qRound(qMin(health, 100.0))},
+  };
 }
 
 QVariantList BatteryInfo::GetExternalBatteries() {

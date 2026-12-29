@@ -60,6 +60,10 @@ QVariantList BatteryIndicator::GetBuiltinBatteries() const {
   return backend::BatteryInfo::GetBuiltinBatteries();
 }
 
+QVariantMap BatteryIndicator::GetCombinedBattery() const {
+  return backend::BatteryInfo::GetCombinedBattery();
+}
+
 QVariantList BatteryIndicator::GetExternalBatteries() const {
   return backend::BatteryInfo::GetExternalBatteries();
 }

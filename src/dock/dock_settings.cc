@@ -7,6 +7,8 @@
 
 #include <cstring>
 
+#include <QDir>
+#include <QFile>
 #include <QSettings>
 
 #include "absl/log/log.h"
@@ -30,6 +32,15 @@ constexpr char kOwnOrganization[] = "GXDE";
 constexpr char kOwnApplication[] = "gxde-dock-neo";
 constexpr char kKeyModern[] = "Appearance/Modern";
 constexpr char kKeyCentered[] = "Appearance/Centered";
+constexpr char kKeyOriginalAdopted[] = "Migration/OriginalModeAdopted";
+
+// The original keeps its Deepin modes out of GSettings, as files that are
+// there or not, in ~/.config whatever XDG_CONFIG_HOME says. Its V20 mode is
+// its V23 mode with one file more; that file alone means nothing.
+constexpr char kOriginalConfig[] = "/.config/GXDE/gxde-dock/";
+constexpr char kOriginalV23[] = "v23-mode";
+constexpr char kOriginalV20[] = "v20-mode";
+constexpr char kOriginalV23Centered[] = "v23-centered";
 
 // The daemon stores docked apps as "/S@<desktop id without .desktop>".
 constexpr char kDockedAppPrefix[] = "/S@";
@@ -83,10 +94,13 @@ DockSettings::DockSettings(QObject* parent) : QObject(parent) {
   appearance_gsettings_ = OpenSettings(kAppearanceSchema, kKeyOpacity);
 
   ReadDisplayMode();
+  AdoptOriginalMode();
+  // Nothing watches the settings yet for what that may have written.
+  ReadDisplayMode();
   const QSettings own{QLatin1String(kOwnOrganization),
     QLatin1String(kOwnApplication)};
-  modern_ = own.value(QLatin1String(kKeyModern), false).toBool();
-  centered_ = own.value(QLatin1String(kKeyCentered), false).toBool();
+  modern_ = own.value(QLatin1String(kKeyModern), modern_).toBool();
+  centered_ = own.value(QLatin1String(kKeyCentered), centered_).toBool();
   ReadIconSize();
   ReadOpacity();
   ReadDockedApps();
@@ -136,6 +150,38 @@ void DockSettings::OnAppearanceKeyChanged(GSettings*, const char* key,
   if (std::strcmp(key, kKeyOpacity) == 0) {
     static_cast<DockSettings*>(self)->ReadOpacity();
   }
+}
+
+void DockSettings::AdoptOriginalMode() {
+  QSettings own{QLatin1String(kOwnOrganization),
+    QLatin1String(kOwnApplication)};
+  if (own.value(QLatin1String(kKeyOriginalAdopted), false).toBool()) {
+    return;
+  }
+  own.setValue(QLatin1String(kKeyOriginalAdopted), true);
+  // Whoever has chosen a look in this dock keeps it.
+  if (own.contains(QLatin1String(kKeyModern))) {
+    return;
+  }
+
+  const auto has = [](const char* flag) {
+    return QFile::exists(QDir::homePath() + QLatin1String(kOriginalConfig)
+                         + QLatin1String(flag));
+  };
+  if (!has(kOriginalV23)) {
+    return;
+  }
+  // V20's floating capsules are closest to the fashion mode, V23's bar to
+  // the efficient one.
+  const bool fashion = has(kOriginalV20);
+  LOG(INFO) << "Taking over the original dock's Deepin "
+            << (fashion ? "V20" : "V23") << " mode as the "
+            << (fashion ? "fashion" : "efficient") << " mode.";
+  own.setValue(QLatin1String(kKeyModern), true);
+  if (!fashion && !own.contains(QLatin1String(kKeyCentered))) {
+    own.setValue(QLatin1String(kKeyCentered), has(kOriginalV23Centered));
+  }
+  SetFashionMode(fashion);
 }
 
 void DockSettings::ReadDisplayMode() {

@@ -43,9 +43,10 @@ Item {
     return null
   }
 
-  readonly property var battery: BatteryHandler.has_builtin_battery
-    && BatteryHandler.builtin_batteries.length > 0
-    ? BatteryHandler.builtin_batteries[0] : null
+  readonly property var battery: {
+    const combined = BatteryHandler.combined_battery
+    return combined.percentage !== undefined ? combined : null
+  }
 
   readonly property var wlan: NetworkHandler.currentWlanNetwork
   readonly property var ethernet: {
@@ -124,7 +125,7 @@ Item {
     const level = battery.percentage
     const step = level < 10 ? "000" : level < 30 ? "020" : level < 50 ? "040"
                : level < 70 ? "060" : level < 90 ? "080" : "100"
-    return "battery-" + step + (BatteryHandler.is_charging ? "-plugged" : "")
+    return "battery-" + step + (battery.plugged ? "-plugged" : "")
          + "-symbolic"
   }
 
