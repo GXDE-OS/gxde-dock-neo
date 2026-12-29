@@ -298,6 +298,13 @@ Window {
     ].filter((plugin) => plugin.installed)
   }
 
+  // The efficient mode's tray icons are dragged by the system.
+  Binding {
+    target: DockWindow // qmllint disable unqualified
+    property: "systemDrag"
+    value: !dockMetrics.fashion && dockMetrics.trayDragged !== ""
+  }
+
   // The figures and the device use are followed only while a plugin
   // shows them.
   Binding {
@@ -362,6 +369,7 @@ Window {
   }
 
   function startDrag(app, pos) {
+    endStaleDrag()
     dockMetrics.draggedKey = app.key
     dragIcon.start(root, app.iconName, app.iconItem.size, pos)
   }
@@ -412,6 +420,14 @@ Window {
     }
   }
 
+  // What was dragged before may still be on its way back, or its drag may
+  // never have ended. Either way it is hidden until the drag icon is done.
+  function endStaleDrag() {
+    dragIcon.settle()
+    if (dockMetrics.pluginDragged || dockMetrics.draggedKey !== "")
+      dragIcon.drop()
+  }
+
   function sortPlugins() {
     if (dockMetrics.pluginDragged)
       return
@@ -458,9 +474,7 @@ Window {
     target: dockMetrics
 
     function onItemDragStarted(item, pos) {
-      // The item dragged before may still be on its way back, and hidden
-      // until it is there.
-      dragIcon.settle()
+      root.endStaleDrag()
       dockMetrics.pluginDragged = item
       root.pluginOrderAtStart = item.parent.order.slice()
       root.pluginDragLive = true

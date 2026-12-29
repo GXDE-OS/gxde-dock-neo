@@ -8,7 +8,11 @@ import QtQuick.Shapes
 // the system monitors and grand search, in the original's order. Each shows
 // when it is turned on and, for those that start something, when that is
 // installed.
-DockLine {
+//
+// Only a place to declare them: the PluginRow it is in takes them over. Not
+// a DockLine, as a positioner marks its hidden items as not to be drawn, and
+// one taken out of it hidden keeps the mark: it never shows nor answers.
+Item {
   id: root
 
   required property DockMetrics metrics
@@ -68,8 +72,6 @@ DockLine {
          + qsTr("Memory: %1").arg(SystemStats.memory.toFixed(1) + "%")
          + "    ↑ " + rate(SystemStats.upRate)
   }
-
-  vertical: metrics.vertical
 
   Timer {
     interval: 500

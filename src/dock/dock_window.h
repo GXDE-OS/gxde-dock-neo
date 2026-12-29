@@ -7,7 +7,9 @@
 #include <QObject>
 #include <QPointer>
 #include <QRect>
+#include <QTimer>
 
+class QPointingDevice;
 class QQuickWindow;
 class QScreen;
 
@@ -45,6 +47,10 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
   /// shadow can be drawn: always on Wayland, with a compositing manager on
   /// X11.
   Q_PROPERTY(bool composited READ Composited NOTIFY CompositedChanged)
+  /// Whether an icon of the dock is dragged by the system's drag and drop,
+  /// which takes the pointer away while the button is held.
+  Q_PROPERTY(bool systemDrag READ SystemDrag WRITE SetSystemDrag
+    NOTIFY SystemDragChanged)
 
  public:
   explicit DockWindow(QObject* parent = nullptr);
@@ -57,6 +63,8 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
   int Shadow() const { return shadow_; }
   void SetShadow(int shadow);
   bool Composited() const { return composited_; }
+  bool SystemDrag() const { return system_drag_; }
+  void SetSystemDrag(bool system_drag);
   /// Where the panel is on the screen, without its shadow, in logical
   /// coordinates. Of a hidden dock, the strip that brings it back.
   QRect PanelGeometry() const { return panel_geometry_; }
@@ -72,12 +80,16 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
   /// its own coordinates: input and drawing elsewhere go to what is below.
   Q_INVOKABLE void setWindowRect(QWindow* window, const QRect& rect);
 
+  /// Watches the dock window for a button release that never comes.
+  bool eventFilter(QObject* watched, QEvent* event) override;
+
  signals:
   void ScreenGeometryChanged();
   void PositionChanged();
   void ReserveChanged();
   void ShadowChanged();
   void CompositedChanged();
+  void SystemDragChanged();
   void PanelGeometryChanged();
 
  private:
@@ -91,6 +103,8 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
   void UpdatePanelGeometry();
   void PlaceOnWayland();
   void PlaceOnX11();
+  /// Releases the buttons in place of a release that was lost.
+  void EndLostPress();
   bool Vertical() const;
   /// Where the window goes on the screen, in logical coordinates.
   QRect Geometry() const;
@@ -110,6 +124,14 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
   uint8_t xfixes_event_base_ = 0;
   bool x11_ = false;
   bool x11_properties_set_ = false;
+  bool system_drag_ = false;
+  // The device of the last press: Qt keeps by device which item has it.
+  QPointer<const QPointingDevice> press_device_;
+  // The pointer left while a button was held, until the next press or release.
+  bool grab_broken_ = false;
+  // Since EndLostPress(), until the next press or release.
+  bool release_lost_ = false;
+  QTimer lost_release_;
 };
 
 }  // namespace dock

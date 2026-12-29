@@ -5,7 +5,11 @@ import QtQuick
 // Sound, network, power and bluetooth, the original dock's system trays, in
 // its order and with its theme icons, each with the click, the menu and the
 // panel the original's plugin has.
-DockLine {
+//
+// In the fashion tray they stand in a line of their own. In efficient mode
+// the PluginRow takes them over, and they must not have been in a positioner
+// before: see PluginArea.
+Item {
   id: root
 
   required property DockMetrics metrics
@@ -169,11 +173,26 @@ DockLine {
     menu.openAt(cell.area, cell.area.mouseX, cell.area.mouseY)
   }
 
-  vertical: metrics.vertical
-  spacing: plates ? metrics.fashionTraySpacing : 0
+  implicitWidth: line.width
+  implicitHeight: line.height
+  width: implicitWidth
+  height: implicitHeight
   // A fashion tray area stays, 0 wide when empty, so that a drag one of
   // its items carries goes on when the item changes groups.
   visible: plates || count > 0
+
+  DockLine {
+    id: line
+    vertical: root.metrics.vertical
+    spacing: root.metrics.fashionTraySpacing
+  }
+
+  Component.onCompleted: {
+    if (!plates)
+      return
+    for (const cell of [soundCell, wirelessCell, wiredCell, powerCell, bluetoothCell])
+      cell.parent = line
+  }
 
   // What every item has: the look, and drags passed on.
   component Cell: PluginCell {

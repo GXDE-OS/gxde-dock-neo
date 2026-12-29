@@ -9,7 +9,11 @@
 #include <cstdlib>
 #include <cstring>
 
+#include <QCoreApplication>
+#include <QEvent>
 #include <QGuiApplication>
+#include <QMouseEvent>
+#include <QPointingDevice>
 #include <QQuickWindow>
 #include <QScreen>
 #include <QStringList>
@@ -24,6 +28,14 @@
 
 namespace dock {
 namespace {
+
+// How long the pointer may be off the dock window, a button held, before the
+// release counts as lost. flakewm leaves and enters again within a frame or
+// two while a drag goes on.
+constexpr int kLostReleaseDelay = 200;
+// The same, for a pointer that came back and then rests on the dock. After
+// coming back, the release may be lost without the pointer leaving again.
+constexpr int kLostReleaseRestDelay = 1000;
 
 xcb_atom_t Atom(xcb_connection_t* conn, const char* name) {
   xcb_intern_atom_reply_t* reply = xcb_intern_atom_reply(conn,
@@ -54,6 +66,8 @@ DockWindow::DockWindow(QObject* parent)
   if (x11_) {
     WatchCompositor();
   }
+  lost_release_.setSingleShot(true);
+  connect(&lost_release_, &QTimer::timeout, this, &DockWindow::EndLostPress);
 }
 
 void DockWindow::WatchCompositor() {
@@ -126,10 +140,92 @@ void DockWindow::attach(QQuickWindow* window) {
     layer->setKeyboardInteractivity(
       LayerShellQt::Window::KeyboardInteractivityNone);
     layer->setScope(QStringLiteral("dock"));
+    window_->installEventFilter(this);
   }
   if (screen_) {
     window_->setScreen(screen_);
   }
+}
+
+// While a button is held, Wayland keeps the pointer on the surface it was
+// pressed on. flakewm may take it away all the same, and then the release
+// never comes: the item pressed would keep the pointer to itself, leaving
+// the dock dead to it, and a drag would never end.
+bool DockWindow::eventFilter(QObject* watched, QEvent* event) {
+  if (watched == window_) {
+    switch (event->type()) {
+      case QEvent::Leave:
+        // The system's drag and drop takes the pointer away rightly.
+        if (QGuiApplication::mouseButtons() != Qt::NoButton
+            && !release_lost_ && !system_drag_) {
+          grab_broken_ = true;
+          lost_release_.start(kLostReleaseDelay);
+        }
+        break;
+      case QEvent::MouseButtonPress:
+        press_device_ = static_cast<QMouseEvent*>(event)->pointingDevice();
+        [[fallthrough]];
+      case QEvent::MouseButtonRelease:
+        release_lost_ = false;
+        grab_broken_ = false;
+        lost_release_.stop();
+        break;
+      case QEvent::Enter:
+      case QEvent::MouseMove:
+        if (grab_broken_) {
+          lost_release_.start(kLostReleaseRestDelay);
+        }
+        if (release_lost_ && event->type() == QEvent::MouseMove) {
+          // Qt still counts the button as held, and would hover nothing.
+          const auto* move = static_cast<QMouseEvent*>(event);
+          if (move->buttons() != Qt::NoButton) {
+            QMouseEvent hover(QEvent::MouseMove, move->position(),
+              move->scenePosition(), move->globalPosition(), Qt::NoButton,
+              Qt::NoButton, move->modifiers(), move->pointingDevice());
+            QCoreApplication::sendEvent(window_, &hover);
+            return true;
+          }
+        }
+        break;
+      default:
+        break;
+    }
+  }
+  return QObject::eventFilter(watched, event);
+}
+
+void DockWindow::EndLostPress() {
+  const Qt::MouseButtons held = QGuiApplication::mouseButtons();
+  if (window_ == nullptr || system_drag_ || held == Qt::NoButton
+      || press_device_ == nullptr) {
+    return;
+  }
+  LOG(INFO) << "The pointer left with a button held, releasing it.";
+  // Off every item, so that it ends the press without a click.
+  const QPointF outside(-1, -1);
+  for (const Qt::MouseButton button :
+       {Qt::LeftButton, Qt::MiddleButton, Qt::RightButton}) {
+    if (held.testFlag(button)) {
+      QMouseEvent release(QEvent::MouseButtonRelease, outside, outside,
+        window_->mapToGlobal(outside), button, Qt::NoButton, Qt::NoModifier,
+        press_device_);
+      QCoreApplication::sendEvent(window_, &release);
+    }
+  }
+  release_lost_ = true;
+  grab_broken_ = false;
+}
+
+void DockWindow::SetSystemDrag(bool system_drag) {
+  if (system_drag == system_drag_) {
+    return;
+  }
+  system_drag_ = system_drag;
+  if (system_drag) {
+    grab_broken_ = false;
+    lost_release_.stop();
+  }
+  emit SystemDragChanged();
 }
 
 QRect DockWindow::ScreenGeometry() const {
