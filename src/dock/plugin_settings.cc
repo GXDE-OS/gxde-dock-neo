@@ -9,6 +9,7 @@
 #include <QDBusPendingReply>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSettings>
 
 #include "absl/log/log.h"
 
@@ -25,9 +26,42 @@ constexpr Daemon kDaemons[] = {
   {"com.deepin.dde.daemon.Dock", "/com/deepin/dde/daemon/Dock"},
 };
 
+// This dock's own settings: $XDG_CONFIG_HOME/GXDE/gxde-dock-neo.conf.
+constexpr char kOwnOrganization[] = "GXDE";
+constexpr char kOwnApplication[] = "gxde-dock-neo";
+constexpr char kGroupPlugins[] = "Plugins";
+constexpr char kKeySwitchesAdopted[] = "Migration/PluginSwitchesAdopted";
+
+/// The keys the plugins keep their switch in.
+bool IsSwitch(const QString& key) {
+  return key == QLatin1String("enable") || key == QLatin1String("disabled");
+}
+
+void SaveSwitch(QSettings* own, const QString& plugin, const QString& key,
+    const QVariant& value) {
+  own->setValue(QLatin1String(kGroupPlugins) + QLatin1Char('/') + plugin
+                + QLatin1Char('/') + key, value.toBool());
+}
+
 }  // namespace
 
 PluginSettings::PluginSettings(QObject* parent) : QObject(parent) {
+  QSettings own{QLatin1String(kOwnOrganization),
+    QLatin1String(kOwnApplication)};
+  own.beginGroup(QLatin1String(kGroupPlugins));
+
+  for (const QString& plugin : own.childGroups()) {
+    own.beginGroup(plugin);
+    QVariantMap group;
+    for (const QString& key : own.childKeys()) {
+      if (IsSwitch(key)) group.insert(key, own.value(key).toBool());
+    }
+  
+    own.endGroup();
+    switches_.insert(plugin, group);
+  }
+  AddSwitches(&settings_);
+
   QDBusConnection bus = QDBusConnection::sessionBus();
   QDBusConnectionInterface* bus_interface = bus.interface();
   if (bus_interface == nullptr) return;
@@ -66,12 +100,45 @@ void PluginSettings::Load() {
                      << reply.error().message().toStdString();
         return;
       }
-      const QVariantMap settings =
+      QVariantMap settings =
         QJsonDocument::fromJson(reply.value().toUtf8()).object().toVariantMap();
+      TakeSwitches(&settings);
+      AddSwitches(&settings);
       if (settings == settings_) return;
       settings_ = settings;
       emit SettingsChanged();
     });
+}
+
+void PluginSettings::TakeSwitches(QVariantMap* settings) {
+  QSettings own{QLatin1String(kOwnOrganization),
+    QLatin1String(kOwnApplication)};
+  const bool adopt =
+    !own.value(QLatin1String(kKeySwitchesAdopted), false).toBool();
+
+  for (auto plugin = settings->begin(); plugin != settings->end(); ++plugin) {
+    QVariantMap group = plugin->toMap();
+    QVariantMap switches = switches_.value(plugin.key()).toMap();
+    for (const QString& key : group.keys()) {
+      if (!IsSwitch(key)) continue;
+      const QVariant value = group.take(key);
+      if (!adopt || switches.contains(key)) continue;
+      switches.insert(key, value.toBool());
+      SaveSwitch(&own, plugin.key(), key, value);
+    }
+
+    if (!switches.isEmpty()) switches_.insert(plugin.key(), switches);
+    *plugin = group;
+  }
+  if (adopt) own.setValue(QLatin1String(kKeySwitchesAdopted), true);
+}
+
+void PluginSettings::AddSwitches(QVariantMap* settings) const {
+  for (auto it = switches_.constBegin(); it != switches_.constEnd(); ++it) {
+    QVariantMap group = settings->value(it.key()).toMap();
+    group.insert(it->toMap());
+    settings->insert(it.key(), group);
+  }
 }
 
 QVariant PluginSettings::value(const QString& plugin, const QString& key,
@@ -87,6 +154,18 @@ void PluginSettings::setValue(const QString& plugin, const QString& key,
   if (group.value(key) == value) return;
   group.insert(key, value);
   settings_.insert(plugin, group);
+
+  if (IsSwitch(key)) {
+    QVariantMap switches = switches_.value(plugin).toMap();
+    switches.insert(key, value);
+    switches_.insert(plugin, switches);
+    QSettings own{QLatin1String(kOwnOrganization),
+      QLatin1String(kOwnApplication)};
+    SaveSwitch(&own, plugin, key, value);
+    emit SettingsChanged();
+    return;
+  }
+
   emit SettingsChanged();
 
   if (service_.isEmpty()) return;

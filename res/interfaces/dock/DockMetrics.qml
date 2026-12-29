@@ -30,7 +30,7 @@ QtObject {
     "grand-search": { key: "disabled", on: true },
   })
 
-  // Whether a plugin is on, as the original dock keeps it.
+  // Whether a plugin is on. The switch is this dock's own.
   function pluginOn(name) {
     const settings = PluginSettings.settings[name] // qmllint disable unqualified
     const sw = pluginSwitches[name] || { key: "enable", on: true }
