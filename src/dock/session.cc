@@ -28,7 +28,7 @@ QString TakeSessionCookie() {
   return cookie;
 }
 
-void RegisterSession(const QString& cookie) {
+void RegisterSession(const QString& cookie, bool wait) {
   if (cookie.isEmpty()) {
     return;
   }
@@ -38,6 +38,10 @@ void RegisterSession(const QString& cookie) {
     QStringLiteral("com.deepin.SessionManager"),
     QStringLiteral("Register"));
   call << cookie;
+  if (wait) {
+    QDBusConnection::sessionBus().call(call, QDBus::Block, 3000);
+    return;
+  }
   auto* watcher = new QDBusPendingCallWatcher(
     QDBusConnection::sessionBus().asyncCall(call), qApp);
   QObject::connect(watcher, &QDBusPendingCallWatcher::finished, watcher,

@@ -288,19 +288,21 @@ T.Menu {
 
     Window.onWindowChanged: control.excludeShadow()
 
-    // The shadow only outside the panel, which is see-through over a blur.
+    // The shadow only outside the panel, which is see-through over a blur:
+    // the panel's shape, blurred by the effect below. RectangularShadow would
+    // do, but it came with Qt 6.9, and Debian 13 has 6.8.
     Item {
       id: shadow
       anchors.fill: parent
       visible: false
       layer.enabled: control.shadowMargin > 0
 
-      RectangularShadow {
+      Rectangle {
         anchors.fill: parent
         anchors.margins: control.shadowMargin
+        anchors.topMargin: control.shadowMargin + control.look.shadowOffset
+        anchors.bottomMargin: control.shadowMargin - control.look.shadowOffset
         radius: control.radius
-        offset.y: control.look.shadowOffset
-        blur: control.look.shadowBlur
         color: control.look.shadowColor
       }
     }
@@ -322,6 +324,10 @@ T.Menu {
       visible: control.shadowMargin > 0
       anchors.fill: parent
       source: shadow
+      autoPaddingEnabled: false
+      blurEnabled: true
+      blur: 1
+      blurMax: control.look.shadowBlur
       maskEnabled: true
       maskInverted: true
       maskSource: panelShape

@@ -220,6 +220,9 @@ int main(int argc, char *argv[]) {
   engine.load(QUrl(QStringLiteral("qrc:/ui/interfaces/dock/Dock.qml")));
   if (engine.rootObjects().isEmpty()) {
     LOG(ERROR) << "Failed to load the dock window.";
+    // The session starts the desktop only once the dock has reported, or
+    // after a long wait with a black screen.
+    dock::RegisterSession(session_cookie, true);
     return -1;
   }
 

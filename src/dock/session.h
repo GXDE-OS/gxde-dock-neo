@@ -16,8 +16,9 @@ class DockWindow;
 QString TakeSessionCookie();
 
 /// Tells startdde the dock is up. Until then it holds back the desktop and
-/// the autostart programs, for up to 30 seconds.
-void RegisterSession(const QString& cookie);
+/// the autostart programs, for up to 30 seconds. With @p wait it returns only
+/// once that is done, for a dock about to quit without an event loop.
+void RegisterSession(const QString& cookie, bool wait = false);
 
 /// Starts the StatusNotifierWatcher the tray icons register with. It quits by
 /// itself when there is one already.
