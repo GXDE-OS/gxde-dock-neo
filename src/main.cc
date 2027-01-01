@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 MarcusPy827
+ * Copyright (C) 2027 CharOfString <root@charofstring.cc>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -177,7 +177,18 @@ int main(int argc, char *argv[]) {
   LoadDesktopFont(app);
 
   QTranslator translator;
-  if (translator.load(QLocale::system(), QStringLiteral("HuskyPanel"),
+
+  // Load i18n.
+  QLocale locale = QLocale::system();
+  const QLocale first(locale.uiLanguages().value(0));
+  if (first.language() == QLocale::Chinese) {
+    if (first.territory() == QLocale::Macao) {
+      locale = QLocale(QStringLiteral("zh_HK"));
+    } else if (first.territory() == QLocale::Singapore) {
+      locale = QLocale(QStringLiteral("zh_CN"));
+    }
+  }
+  if (translator.load(locale, QStringLiteral("HuskyPanel"),
       QStringLiteral("_"), QStringLiteral(":/translations/translations"))) {
     app.installTranslator(&translator);
   }

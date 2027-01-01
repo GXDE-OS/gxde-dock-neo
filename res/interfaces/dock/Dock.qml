@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2027 CharOfString <root@charofstring.cc>
 
 import QtQuick
 import QtQuick.Controls.Gxde as Gx
@@ -815,6 +816,16 @@ Window {
               text: qsTr("Window Split")
               selected: DockSettings.windowSplit // qmllint disable unqualified
               onTriggered: DockSettings.windowSplit = !selected // qmllint disable unqualified
+            }
+
+            // Off, the windows of every workspace are in the dock.
+            ChoiceMenuItem {
+              readonly property bool shown: TaskModel.hasWorkspaces // qmllint disable unqualified
+              text: qsTr("Current Workspace Only")
+              visible: shown
+              height: shown ? implicitHeight : 0
+              selected: DockSettings.currentWorkspaceOnly // qmllint disable unqualified
+              onTriggered: DockSettings.currentWorkspaceOnly = !selected // qmllint disable unqualified
             }
 
             // Listed only when a system monitor is installed, as the original.

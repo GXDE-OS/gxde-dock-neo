@@ -115,7 +115,16 @@ if(TARGET PkgConfig::WaylandClient AND NOT TARGET Wayland::Client)
 endif()
 
 set(TS_FILES 
+  locales/HuskyPanel_ar.ts
+  locales/HuskyPanel_en.ts
+  locales/HuskyPanel_es.ts
+  locales/HuskyPanel_fr.ts
+  locales/HuskyPanel_ja.ts
+  locales/HuskyPanel_ko.ts
+  locales/HuskyPanel_ru.ts
   locales/HuskyPanel_zh_CN.ts
+  locales/HuskyPanel_zh_HK.ts
+  locales/HuskyPanel_zh_TW.ts
 )
 
 set(MATERIAL_DESIGN_DEPS
@@ -255,6 +264,8 @@ set(DOCK_SOURCES
   src/dock/window_tracker/window_tracker.cc
   src/dock/window_tracker/xcb_window_tracker.h
   src/dock/window_tracker/xcb_window_tracker.cc
+  src/dock/window_tracker/kywc_window_tracker.h
+  src/dock/window_tracker/kywc_window_tracker.cc
   src/dock/window_tracker/wlr_window_tracker.h
   src/dock/window_tracker/wlr_window_tracker.cc
   src/dock/window_tracker/ext_window_capture.h
@@ -419,15 +430,11 @@ set_source_files_properties(${TS_FILES}
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/locales")
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
+  # The dock's own strings only, not those of the vendored libraries.
   qt_create_translation(QM_FILES 
-    ${CMAKE_SOURCE_DIR} 
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/res/interfaces
     ${TS_FILES}
-  )
-
-  set_source_files_properties(${QM_FILES} 
-    PROPERTIES 
-    QT_RESOURCE_PREFIX 
-    "/i18n"
   )
 
   qt_add_executable(GxdeDock
@@ -437,9 +444,18 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     res/resources.qrc
   )
 
+  # main.cc loads them from here.
+  qt_add_resources(GxdeDock "translations"
+    PREFIX "/translations/translations"
+    BASE "${CMAKE_BINARY_DIR}/locales"
+    FILES ${QM_FILES}
+  )
+
   qt6_generate_wayland_protocol_client_sources(GxdeDock
     FILES
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/wlr-foreign-toplevel-management-unstable-v1.xml
+      ${CMAKE_CURRENT_SOURCE_DIR}/protocols/kywc-toplevel-v1.xml
+      ${CMAKE_CURRENT_SOURCE_DIR}/protocols/kywc-workspace-v1.xml
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/ext-foreign-toplevel-list-v1.xml
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/ext-image-capture-source-v1.xml
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/ext-image-copy-capture-v1.xml

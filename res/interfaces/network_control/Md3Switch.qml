@@ -1,6 +1,6 @@
 /*
  * Md3Switch.qml  — Material 3 toggle switch for the network control flyout
- * Copyright (C) 2026 MarcusPy827
+ * Copyright (C) 2027 CharOfString <root@charofstring.cc>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

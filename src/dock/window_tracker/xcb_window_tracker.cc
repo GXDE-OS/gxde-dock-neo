@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2027 CharOfString <root@charofstring.cc>
 
 #include "src/dock/window_tracker/xcb_window_tracker.h"
 
@@ -24,6 +25,8 @@ constexpr uint32_t kWmHintsUrgency = 1u << 8;
 constexpr uint32_t kIconicState = 3;
 // EWMH source indication: the request comes from a pager/taskbar.
 constexpr uint32_t kSourcePager = 2;
+// _NET_WM_DESKTOP of a window on all workspaces.
+constexpr uint32_t kAllDesktops = 0xFFFFFFFF;
 
 template <typename T>
 struct FreeDeleter {
@@ -37,6 +40,8 @@ using XcbReply = std::unique_ptr<T, FreeDeleter<T>>;
 struct XcbWindowTracker::Atoms {
   xcb_atom_t net_client_list;
   xcb_atom_t net_active_window;
+  xcb_atom_t net_current_desktop;
+  xcb_atom_t net_wm_desktop;
   xcb_atom_t net_wm_name;
   xcb_atom_t net_wm_pid;
   xcb_atom_t net_wm_state;
@@ -69,6 +74,8 @@ XcbWindowTracker::XcbWindowTracker(QObject* parent)
   const AtomRequest requests[] = {
     {&atoms_->net_client_list, "_NET_CLIENT_LIST"},
     {&atoms_->net_active_window, "_NET_ACTIVE_WINDOW"},
+    {&atoms_->net_current_desktop, "_NET_CURRENT_DESKTOP"},
+    {&atoms_->net_wm_desktop, "_NET_WM_DESKTOP"},
     {&atoms_->net_wm_name, "_NET_WM_NAME"},
     {&atoms_->net_wm_pid, "_NET_WM_PID"},
     {&atoms_->net_wm_state, "_NET_WM_STATE"},
@@ -107,6 +114,7 @@ XcbWindowTracker::XcbWindowTracker(QObject* parent)
   xcb_change_window_attributes(conn_, root_, XCB_CW_EVENT_MASK, &root_mask);
 
   QCoreApplication::instance()->installNativeEventFilter(this);
+  ReadCurrentDesktop();
   RefreshClientList();
   RefreshActiveWindow();
 }
@@ -137,12 +145,15 @@ bool XcbWindowTracker::nativeEventFilter(const QByteArray& event_type,
       RefreshClientList();
     } else if (notify->atom == atoms_->net_active_window) {
       RefreshActiveWindow();
+    } else if (notify->atom == atoms_->net_current_desktop) {
+      RefreshCurrentDesktop();
     }
   } else if (watched_.contains(notify->window)) {
     const xcb_atom_t atom = notify->atom;
     if (atom == atoms_->net_wm_name || atom == XCB_ATOM_WM_NAME
         || atom == atoms_->net_wm_state || atom == XCB_ATOM_WM_HINTS
-        || atom == XCB_ATOM_WM_CLASS || atom == atoms_->net_wm_window_type) {
+        || atom == XCB_ATOM_WM_CLASS || atom == atoms_->net_wm_window_type
+        || atom == atoms_->net_wm_desktop) {
       UpdateWindow(notify->window);
     }
   }
@@ -177,6 +188,7 @@ void XcbWindowTracker::RefreshClientList() {
   const QSet<xcb_window_t> gone = watched_ - current;
   for (xcb_window_t window : gone) {
     watched_.remove(window);
+    desktops_.remove(window);
     if (windows_.remove(window) > 0) {
       emit WindowRemoved(window);
     }
@@ -207,6 +219,37 @@ void XcbWindowTracker::RefreshActiveWindow() {
   }
 }
 
+bool XcbWindowTracker::ReadCurrentDesktop() {
+  XcbReply<xcb_get_property_reply_t> reply(xcb_get_property_reply(conn_,
+    xcb_get_property(conn_, 0, root_, atoms_->net_current_desktop,
+      XCB_ATOM_CARDINAL, 0, 1), nullptr));
+  const bool known = reply && xcb_get_property_value_length(reply.get()) >= 4;
+  const uint32_t current = known
+    ? *static_cast<uint32_t*>(xcb_get_property_value(reply.get())) : 0;
+  if (known == has_workspaces_ && current == current_desktop_) {
+    return false;
+  }
+  has_workspaces_ = known;
+  current_desktop_ = current;
+  return true;
+}
+
+void XcbWindowTracker::RefreshCurrentDesktop() {
+  if (!ReadCurrentDesktop()) {
+    return;
+  }
+  for (auto it = windows_.begin(); it != windows_.end(); ++it) {
+    it->on_current_workspace = OnCurrentDesktop(it.key());
+  }
+  emit CurrentWorkspaceChanged();
+}
+
+bool XcbWindowTracker::OnCurrentDesktop(xcb_window_t window) const {
+  const uint32_t desktop = desktops_.value(window, kAllDesktops);
+  return !has_workspaces_ || desktop == kAllDesktops
+    || desktop == current_desktop_;
+}
+
 bool XcbWindowTracker::ReadWindow(xcb_window_t window, WindowInfo* info) {
   auto get = [this, window](xcb_atom_t property, xcb_atom_t type,
       uint32_t length) {
@@ -220,6 +263,8 @@ bool XcbWindowTracker::ReadWindow(xcb_window_t window, WindowInfo* info) {
   const auto transient_cookie =
     get(XCB_ATOM_WM_TRANSIENT_FOR, XCB_ATOM_WINDOW, 1);
   const auto pid_cookie = get(atoms_->net_wm_pid, XCB_ATOM_CARDINAL, 1);
+  const auto desktop_cookie =
+    get(atoms_->net_wm_desktop, XCB_ATOM_CARDINAL, 1);
   const auto class_cookie = get(XCB_ATOM_WM_CLASS, XCB_ATOM_STRING, 256);
   const auto gtk_id_cookie =
     get(atoms_->gtk_application_id, atoms_->utf8_string, 256);
@@ -254,6 +299,7 @@ bool XcbWindowTracker::ReadWindow(xcb_window_t window, WindowInfo* info) {
   const QList<xcb_atom_t> states = atoms_of(reply(state_cookie));
   const auto transient = reply(transient_cookie);
   const auto pid = reply(pid_cookie);
+  const auto desktop = reply(desktop_cookie);
   const QByteArray wm_class = text_of(reply(class_cookie));
   const QByteArray gtk_id = text_of(reply(gtk_id_cookie));
   const QByteArray net_name = text_of(reply(net_name_cookie));
@@ -303,6 +349,11 @@ bool XcbWindowTracker::ReadWindow(xcb_window_t window, WindowInfo* info) {
   info->demands_attention =
     urgent || states.contains(atoms_->net_wm_state_demands_attention);
   info->active = window == active_;
+  desktops_.insert(window,
+    desktop && xcb_get_property_value_length(desktop.get()) >= 4
+      ? *static_cast<uint32_t*>(xcb_get_property_value(desktop.get()))
+      : kAllDesktops);
+  info->on_current_workspace = OnCurrentDesktop(window);
   return true;
 }
 

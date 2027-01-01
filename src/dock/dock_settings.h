@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2027 CharOfString <root@charofstring.cc>
 
 #ifndef SRC_DOCK_DOCK_SETTINGS_H_
 #define SRC_DOCK_DOCK_SETTINGS_H_
@@ -17,9 +18,10 @@ namespace dock {
  *
  * @details @c com.deepin.dde.dock holds the display mode, icon size, the
  *          docked apps, the position, the hide mode and window splitting; @c com.deepin.dde.appearance holds the panel opacity.
- *          Whether the dock wears its modern look, and whether its apps
- *          are centred, are this dock's own, kept in its settings file:
- *          the original knows neither.
+ *          Whether the dock wears its modern look, whether its apps are
+ *          centred, and whether each workspace has its own windows in the
+ *          dock, are this dock's own, kept in its settings file:
+ *          the original knows none of them.
  *          A missing schema is not an error: the defaults below apply and
  *          changes live only for the session.
  */
@@ -46,6 +48,9 @@ class DockSettings : public QObject {
   /// Whether each window has an item of its own.
   Q_PROPERTY(bool windowSplit READ WindowSplit WRITE SetWindowSplit
     NOTIFY WindowSplitChanged)
+  /// Whether the dock shows only the windows of the current workspace.
+  Q_PROPERTY(bool currentWorkspaceOnly READ CurrentWorkspaceOnly
+    WRITE SetCurrentWorkspaceOnly NOTIFY CurrentWorkspaceOnlyChanged)
 
  public:
   static constexpr int kIconSizeSmall = 30;
@@ -78,6 +83,9 @@ class DockSettings : public QObject {
   bool WindowSplit() const { return window_split_; }
   void SetWindowSplit(bool split);
 
+  bool CurrentWorkspaceOnly() const { return current_workspace_only_; }
+  void SetCurrentWorkspaceOnly(bool only);
+
   /// Desktop ids (with the ".desktop" suffix) in dock order.
   QStringList DockedApps() const { return docked_apps_; }
   void SetDockedApps(const QStringList& desktop_ids);
@@ -92,6 +100,7 @@ class DockSettings : public QObject {
   void PositionChanged();
   void HideModeChanged();
   void WindowSplitChanged();
+  void CurrentWorkspaceOnlyChanged();
 
  private:
   static void OnDockKeyChanged(GSettings* settings, const char* key,
@@ -124,6 +133,7 @@ class DockSettings : public QObject {
   QString position_ = QStringLiteral("bottom");
   QString hide_mode_ = QStringLiteral("keep-showing");
   bool window_split_ = false;
+  bool current_workspace_only_ = true;
 };
 
 }  // namespace dock

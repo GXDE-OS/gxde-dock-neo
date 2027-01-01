@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2027 CharOfString <root@charofstring.cc>
 
 import QtQuick
 import QtQuick.Shapes
@@ -62,6 +63,8 @@ T.MenuItem {
     font: control.font
     color: control.foreground
     elide: Text.ElideRight
+    // Unset, Arabic would go to the right, where the items do not line up.
+    horizontalAlignment: Text.AlignLeft
     verticalAlignment: Text.AlignVCenter
     Behavior on color {
       enabled: !control.dtk2
