@@ -62,6 +62,8 @@ T.MenuItem {
     font: control.font
     color: control.foreground
     elide: Text.ElideRight
+    // Unset, Arabic would go to the right, where the items do not line up.
+    horizontalAlignment: Text.AlignLeft
     verticalAlignment: Text.AlignVCenter
     Behavior on color {
       enabled: !control.dtk2
