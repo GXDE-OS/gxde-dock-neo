@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2027 CharOfString <root@charofstring.cc>
 
 #ifndef SRC_DOCK_TASK_MODEL_H_
 #define SRC_DOCK_TASK_MODEL_H_

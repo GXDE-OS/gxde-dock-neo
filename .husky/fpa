@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Copyright (C) 2026 CharOfString <root@charofstring.cc>
+# Copyright (C) 2027 CharOfString <root@charofstring.cc>
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # This program is free software: you can redistribute it and/or modify

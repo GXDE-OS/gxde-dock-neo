@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2027 CharOfString <root@charofstring.cc>
 
 // GLib headers use "signals" as an identifier: include them before Qt's.
 #include <gio/gio.h>

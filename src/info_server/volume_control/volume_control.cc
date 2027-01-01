@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 MarcusPy827
+ * Copyright (C) 2027 CharOfString <root@charofstring.cc>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -49,7 +49,7 @@ VolumeControl::VolumeControl(QObject* parent) : QObject(parent) {
   pa_proplist* proplist = pa_proplist_new();
   pa_proplist_sets(proplist, PA_PROP_APPLICATION_NAME, "HuskyPanel");
   pa_proplist_sets(proplist, PA_PROP_APPLICATION_ID,
-                  "io.github.marcuspy827.huskypanel.volume");
+                  "io.github.charofstring.huskypanel.volume");
 
   context_ = pa_context_new_with_proplist(mainloop_api_, nullptr, proplist);
   pa_proplist_free(proplist);

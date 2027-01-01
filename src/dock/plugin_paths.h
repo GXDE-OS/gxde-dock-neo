@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2027 CharOfString <root@charofstring.cc>
 
 #ifndef SRC_DOCK_PLUGIN_PATHS_H_
 #define SRC_DOCK_PLUGIN_PATHS_H_
