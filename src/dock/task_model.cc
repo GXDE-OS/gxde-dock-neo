@@ -148,6 +148,10 @@ TaskModel::TaskModel(DockSettings* settings, WindowTracker* tracker,
     &TaskModel::OnWindowRemoved);
   connect(tracker_, &WindowTracker::CanCaptureChanged, this,
     &TaskModel::CanPreviewChanged);
+  connect(settings_, &DockSettings::CurrentWorkspaceOnlyChanged, this,
+    &TaskModel::SyncShownWindows);
+  connect(tracker_, &WindowTracker::CurrentWorkspaceChanged, this,
+    &TaskModel::OnWorkspaceChanged);
 }
 
 TaskModel::~TaskModel() {
@@ -347,10 +351,14 @@ void TaskModel::ResetEntries() {
   }
   endResetModel();
 
-  windows_.clear();
+  // Those known already keep their order.
   for (const WindowInfo& info : tracker_->Windows()) {
-    OnWindowUpdated(info);
+    if (!windows_.contains(info.id)) {
+      appeared_.append(info.id);
+    }
+    windows_.insert(info.id, info);
   }
+  SyncShownWindows();
   emit CountChanged();
 }
 
@@ -390,6 +398,7 @@ void TaskModel::SyncDocked() {
       [](const Entry& a, const Entry& b) { return a.key == b.key; });
   if (same_rows) {
     entries_ = next;
+    RememberRunningOrder();
     if (!entries_.isEmpty()) {
       emit dataChanged(index(0), index(Count() - 1), {DockedRole});
     }
@@ -399,6 +408,7 @@ void TaskModel::SyncDocked() {
   beginResetModel();
   entries_ = next;
   endResetModel();
+  RememberRunningOrder();
   emit CountChanged();
 }
 
@@ -460,10 +470,79 @@ void TaskModel::RemoveRowIfIdle(int row) {
 }
 
 void TaskModel::OnWindowUpdated(const WindowInfo& info) {
-  const bool known = windows_.contains(info.id);
+  if (!windows_.contains(info.id)) {
+    appeared_.append(info.id);
+  }
   windows_.insert(info.id, info);
+  if (IsShown(info)) {
+    ShowWindow(info);
+  } else {
+    HideWindow(info.id);
+  }
+}
 
-  int row = known ? RowOfWindow(info.id) : -1;
+void TaskModel::OnWorkspaceChanged() {
+  for (const WindowInfo& info : tracker_->Windows()) {
+    if (windows_.contains(info.id)) {
+      windows_.insert(info.id, info);
+    }
+  }
+  SyncShownWindows();
+  emit HasWorkspacesChanged();
+}
+
+bool TaskModel::IsShown(const WindowInfo& info) const {
+  return info.on_current_workspace || !settings_->CurrentWorkspaceOnly();
+}
+
+void TaskModel::SyncShownWindows() {
+  // First those that come: an app with windows on both workspaces then
+  // keeps its entry.
+  for (const WindowId id : appeared_) {
+    const WindowInfo info = windows_.value(id);
+    if (IsShown(info) && RowOfWindow(id) < 0) {
+      ShowWindow(info);
+    }
+  }
+  for (const WindowId id : appeared_) {
+    if (!IsShown(windows_.value(id))) {
+      HideWindow(id);
+    }
+  }
+}
+
+int TaskModel::RowForRunning(const QString& group) const {
+  const auto place = running_order_.indexOf(group);
+  if (place >= 0) {
+    for (int row = 0; row < Count(); ++row) {
+      if (!entries_[row].docked
+          && running_order_.indexOf(entries_[row].group) > place) {
+        return row;
+      }
+    }
+  }
+  return Count();
+}
+
+void TaskModel::RememberRunningOrder() {
+  QStringList shown;
+  for (const Entry& entry : entries_) {
+    if (!entry.docked && !shown.contains(entry.group)) {
+      shown.append(entry.group);
+    }
+  }
+  // The groups shown share out their places anew; the others keep theirs.
+  qsizetype next = 0;
+  for (QString& group : running_order_) {
+    if (shown.contains(group)) {
+      group = shown[next++];
+    }
+  }
+  running_order_ += shown.mid(next);
+}
+
+void TaskModel::ShowWindow(const WindowInfo& info) {
+  int row = RowOfWindow(info.id);
   if (row < 0) {
     const QString desktop_id = DesktopIdForWindow(info);
     const QString group = !desktop_id.isEmpty() ? desktop_id
@@ -489,13 +568,14 @@ void TaskModel::OnWindowUpdated(const WindowInfo& info) {
           ? QString::fromLatin1(kFallbackIcon) : info.app_ids.first().toLower();
       }
       // A split window goes after the app's other windows.
-      row = first >= 0 ? LastRowOfGroup(group) + 1 : Count();
+      row = first >= 0 ? LastRowOfGroup(group) + 1 : RowForRunning(group);
       if (first >= 0) {
         entry.docked = entries_[first].docked;
       }
       beginInsertRows({}, row, row);
       entries_.insert(row, entry);
       endInsertRows();
+      RememberRunningOrder();
       emit CountChanged();
     }
     if (split) {
@@ -508,6 +588,7 @@ void TaskModel::OnWindowUpdated(const WindowInfo& info) {
       }
     }
     entries_[row].windows.append(info.id);
+    groups_.insert(info.id, group);
     entries_[row].launching = false;
   }
 
@@ -519,6 +600,16 @@ void TaskModel::OnWindowUpdated(const WindowInfo& info) {
 
 void TaskModel::OnWindowRemoved(WindowId id) {
   windows_.remove(id);
+  appeared_.removeOne(id);
+  HideWindow(id);
+  // An app that is started again goes to the end.
+  const QString group = groups_.take(id);
+  if (!groups_.values().contains(group)) {
+    running_order_.removeOne(group);
+  }
+}
+
+void TaskModel::HideWindow(WindowId id) {
   const int row = RowOfWindow(id);
   if (row < 0) {
     return;
@@ -717,8 +808,7 @@ bool TaskModel::presentWindows(int row) {
   if (!ServiceRunning(kFlakeService)) {
     return false;
   }
-  QueryCompositorWindows(AppIdsOf(row),
-      [](const QStringList& uuids, const QList<quint32>&) {
+  const auto present = [](const QStringList& uuids, const QList<quint32>&) {
     if (uuids.isEmpty()) {
       return;
     }
@@ -727,7 +817,20 @@ bool TaskModel::presentWindows(int row) {
       QLatin1String(kFlakeViewInterface), QStringLiteral("PresentWindows"));
     call << uuids;
     QDBusConnection::sessionBus().asyncCall(call);
-  });
+  };
+  // The application id alone would bring in windows the entry leaves out,
+  // such as those on other workspaces.
+  QStringList uuids;
+  for (const WindowId id : entries_[row].windows) {
+    if (const QString uuid = windows_.value(id).uuid; !uuid.isEmpty()) {
+      uuids.append(uuid);
+    }
+  }
+  if (!uuids.isEmpty()) {
+    present(uuids, {});
+  } else {
+    QueryCompositorWindows(AppIdsOf(row), present);
+  }
   return true;
 }
 
@@ -803,6 +906,7 @@ void TaskModel::move(int from, int to) {
   beginMoveRows({}, from, from, {}, to > from ? to + 1 : to);
   entries_.move(from, to);
   endMoveRows();
+  RememberRunningOrder();
 }
 
 void TaskModel::saveOrder() {

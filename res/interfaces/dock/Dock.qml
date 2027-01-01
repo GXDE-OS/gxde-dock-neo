@@ -817,6 +817,16 @@ Window {
               onTriggered: DockSettings.windowSplit = !selected // qmllint disable unqualified
             }
 
+            // Off, the windows of every workspace are in the dock.
+            ChoiceMenuItem {
+              readonly property bool shown: TaskModel.hasWorkspaces // qmllint disable unqualified
+              text: qsTr("Current Workspace Only")
+              visible: shown
+              height: shown ? implicitHeight : 0
+              selected: DockSettings.currentWorkspaceOnly // qmllint disable unqualified
+              onTriggered: DockSettings.currentWorkspaceOnly = !selected // qmllint disable unqualified
+            }
+
             // Listed only when a system monitor is installed, as the original.
             DockMenuItem {
               readonly property bool shown: DockActions.systemMonitorProgram() !== "" // qmllint disable unqualified

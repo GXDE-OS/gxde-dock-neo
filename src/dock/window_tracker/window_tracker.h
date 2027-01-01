@@ -27,6 +27,19 @@ struct WindowInfo {
   bool active = false;
   bool minimized = false;
   bool demands_attention = false;
+  /// False only for a window the tracker knows to be on other workspaces.
+  bool on_current_workspace = true;
+  /// The compositor's own name for the window, where it tells one.
+  QString uuid;
+
+  bool operator==(const WindowInfo& other) const {
+    return id == other.id && app_ids == other.app_ids && title == other.title
+      && pid == other.pid && active == other.active
+      && minimized == other.minimized
+      && demands_attention == other.demands_attention
+      && on_current_workspace == other.on_current_workspace
+      && uuid == other.uuid;
+  }
 };
 
 /**
@@ -48,6 +61,9 @@ class WindowTracker : public QObject {
   virtual void Minimize(WindowId id) = 0;
   virtual void Close(WindowId id) = 0;
 
+  /// Whether windows are known to be on one workspace or another.
+  virtual bool HasWorkspaces() const { return false; }
+
   /// Whether RequestCapture can deliver window contents at all.
   virtual bool CanCapture() const { return false; }
   /**
@@ -62,6 +78,9 @@ class WindowTracker : public QObject {
   /// Emitted for a new window and for every change of a known one.
   void WindowUpdated(const dock::WindowInfo& info);
   void WindowRemoved(dock::WindowId id);
+  /// Another workspace is shown: on_current_workspace of any of Windows()
+  /// may have changed, and HasWorkspaces with it.
+  void CurrentWorkspaceChanged();
   void Captured(dock::WindowId id, const QImage& image);
   void CanCaptureChanged();
 };

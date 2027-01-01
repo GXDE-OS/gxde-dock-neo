@@ -32,6 +32,7 @@ constexpr char kOwnOrganization[] = "GXDE";
 constexpr char kOwnApplication[] = "gxde-dock-neo";
 constexpr char kKeyModern[] = "Appearance/Modern";
 constexpr char kKeyCentered[] = "Appearance/Centered";
+constexpr char kKeyCurrentWorkspaceOnly[] = "Behavior/CurrentWorkspaceOnly";
 constexpr char kKeyOriginalAdopted[] = "Migration/OriginalModeAdopted";
 
 // The original keeps its Deepin modes out of GSettings, as files that are
@@ -101,6 +102,8 @@ DockSettings::DockSettings(QObject* parent) : QObject(parent) {
     QLatin1String(kOwnApplication)};
   modern_ = own.value(QLatin1String(kKeyModern), modern_).toBool();
   centered_ = own.value(QLatin1String(kKeyCentered), centered_).toBool();
+  current_workspace_only_ = own.value(
+    QLatin1String(kKeyCurrentWorkspaceOnly), current_workspace_only_).toBool();
   ReadIconSize();
   ReadOpacity();
   ReadDockedApps();
@@ -260,6 +263,17 @@ void DockSettings::SetCentered(bool centered) {
     .setValue(QLatin1String(kKeyCentered), centered);
   centered_ = centered;
   emit CenteredChanged();
+}
+
+void DockSettings::SetCurrentWorkspaceOnly(bool only) {
+  if (only == current_workspace_only_) {
+    return;
+  }
+
+  QSettings(QLatin1String(kOwnOrganization), QLatin1String(kOwnApplication))
+    .setValue(QLatin1String(kKeyCurrentWorkspaceOnly), only);
+  current_workspace_only_ = only;
+  emit CurrentWorkspaceOnlyChanged();
 }
 
 void DockSettings::SetFashionMode(bool fashion) {

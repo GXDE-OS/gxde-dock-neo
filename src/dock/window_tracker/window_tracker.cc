@@ -6,6 +6,7 @@
 #include <QTimer>
 
 #include "absl/log/log.h"
+#include "src/dock/window_tracker/kywc_window_tracker.h"
 #include "src/dock/window_tracker/wlr_window_tracker.h"
 #include "src/dock/window_tracker/xcb_window_tracker.h"
 
@@ -39,6 +40,12 @@ std::unique_ptr<WindowTracker> CreateWindowTracker(QObject* parent) {
   }
 
   if (platform.startsWith(QLatin1String("wayland"))) {
+    // flakewm has both; only its own protocol tells windows' workspaces.
+    auto kywc = std::make_unique<KywcWindowTracker>(parent);
+    if (kywc->Available()) {
+      LOG(INFO) << "Tracking windows through kywc-toplevel.";
+      return kywc;
+    }
     // KWin does not offer wlr-foreign-toplevel-management; the tracker then
     // stays empty, which is the same as the null tracker.
     LOG(INFO) << "Tracking windows through wlr-foreign-toplevel-management.";

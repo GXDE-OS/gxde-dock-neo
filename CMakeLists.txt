@@ -255,6 +255,8 @@ set(DOCK_SOURCES
   src/dock/window_tracker/window_tracker.cc
   src/dock/window_tracker/xcb_window_tracker.h
   src/dock/window_tracker/xcb_window_tracker.cc
+  src/dock/window_tracker/kywc_window_tracker.h
+  src/dock/window_tracker/kywc_window_tracker.cc
   src/dock/window_tracker/wlr_window_tracker.h
   src/dock/window_tracker/wlr_window_tracker.cc
   src/dock/window_tracker/ext_window_capture.h
@@ -440,6 +442,8 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
   qt6_generate_wayland_protocol_client_sources(GxdeDock
     FILES
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/wlr-foreign-toplevel-management-unstable-v1.xml
+      ${CMAKE_CURRENT_SOURCE_DIR}/protocols/kywc-toplevel-v1.xml
+      ${CMAKE_CURRENT_SOURCE_DIR}/protocols/kywc-workspace-v1.xml
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/ext-foreign-toplevel-list-v1.xml
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/ext-image-capture-source-v1.xml
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/ext-image-copy-capture-v1.xml

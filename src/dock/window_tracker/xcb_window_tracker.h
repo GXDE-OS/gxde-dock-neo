@@ -33,6 +33,7 @@ class XcbWindowTracker : public WindowTracker,
   void Activate(WindowId id) override;
   void Minimize(WindowId id) override;
   void Close(WindowId id) override;
+  bool HasWorkspaces() const override { return has_workspaces_; }
   bool CanCapture() const override { return conn_ != nullptr; }
   void RequestCapture(WindowId id, const QSize& max_size) override;
 
@@ -44,6 +45,10 @@ class XcbWindowTracker : public WindowTracker,
 
   void RefreshClientList();
   void RefreshActiveWindow();
+  /// Reads the workspace shown. Returns whether it is another than before.
+  bool ReadCurrentDesktop();
+  void RefreshCurrentDesktop();
+  bool OnCurrentDesktop(xcb_window_t window) const;
   /// Re-reads one client. Returns false if it should not be on the taskbar.
   bool ReadWindow(xcb_window_t window, WindowInfo* info);
   void UpdateWindow(xcb_window_t window);
@@ -58,6 +63,10 @@ class XcbWindowTracker : public WindowTracker,
   /// can move a window onto or off the taskbar.
   QSet<xcb_window_t> watched_;
   QHash<xcb_window_t, WindowInfo> windows_;
+  /// The _NET_WM_DESKTOP of each window in windows_.
+  QHash<xcb_window_t, uint32_t> desktops_;
+  uint32_t current_desktop_ = 0;
+  bool has_workspaces_ = false;
   xcb_window_t active_ = XCB_WINDOW_NONE;
 };
 

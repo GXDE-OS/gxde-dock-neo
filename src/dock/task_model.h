@@ -27,12 +27,18 @@ class DockSettings;
  * @details Windows are grouped into entries by desktop file. A window whose
  *          desktop file cannot be found gets an entry of its own, keyed by
  *          its app id.
+ *          With DockSettings' currentWorkspaceOnly, windows on other
+ *          workspaces are left out of the entries; docked apps are the same
+ *          on every workspace.
  */
 class TaskModel : public QAbstractListModel {
   Q_OBJECT
   Q_PROPERTY(int count READ Count NOTIFY CountChanged)
   /// Whether window previews can show the windows' contents.
   Q_PROPERTY(bool canPreview READ CanPreview NOTIFY CanPreviewChanged)
+  /// Whether the session tells which workspace a window is on.
+  Q_PROPERTY(bool hasWorkspaces READ HasWorkspaces
+    NOTIFY HasWorkspacesChanged)
 
  public:
   enum Role {
@@ -62,6 +68,7 @@ class TaskModel : public QAbstractListModel {
 
   int Count() const { return static_cast<int>(entries_.size()); }
   bool CanPreview() const { return tracker_->CanCapture(); }
+  bool HasWorkspaces() const { return tracker_->HasWorkspaces(); }
 
   /// Left click: start the app, raise it, or minimize it when it is active.
   Q_INVOKABLE void activate(int row);
@@ -107,6 +114,7 @@ class TaskModel : public QAbstractListModel {
  signals:
   void CountChanged();
   void CanPreviewChanged();
+  void HasWorkspacesChanged();
 
  private:
   struct Entry {
@@ -156,13 +164,34 @@ class TaskModel : public QAbstractListModel {
 
   void OnWindowUpdated(const WindowInfo& info);
   void OnWindowRemoved(WindowId id);
+  /// Puts the windows of the workspace now shown in the entries, and takes
+  /// the others out.
+  void OnWorkspaceChanged();
+  void SyncShownWindows();
+  bool IsShown(const WindowInfo& info) const;
+  /// Puts a window in its entry, which it may be in already.
+  void ShowWindow(const WindowInfo& info);
+  /// Takes a window out of its entry, if it is in one.
+  void HideWindow(WindowId id);
+  /// The row for a new entry of an app that is not docked.
+  int RowForRunning(const QString& group) const;
+  /// Takes the order of the running entries over into running_order_.
+  void RememberRunningOrder();
 
   DockSettings* settings_;
   WindowTracker* tracker_;
   GAppInfoMonitor* app_monitor_ = nullptr;
 
   QList<Entry> entries_;
+  /// Every window, on whatever workspace.
   QHash<WindowId, WindowInfo> windows_;
+  /// The same windows in order of appearance.
+  QList<WindowId> appeared_;
+  /// The groups of the windows that have been in an entry.
+  QHash<WindowId, QString> groups_;
+  /// The groups that are not docked, in order, those with windows on other
+  /// workspaces only included: they come back to their places.
+  QStringList running_order_;
   /// Lower-cased StartupWMClass or desktop file base name to desktop id.
   QHash<QString, QString> app_index_;
 };

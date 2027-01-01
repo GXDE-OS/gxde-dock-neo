@@ -451,7 +451,7 @@
     </message>
     <message>
         <location filename="../res/interfaces/dock/Dock.qml" line="289"/>
-        <location filename="../res/interfaces/dock/Dock.qml" line="823"/>
+        <location filename="../res/interfaces/dock/Dock.qml" line="833"/>
         <source>System Monitor</source>
         <translation>系统监视器</translation>
     </message>
@@ -609,6 +609,11 @@
         <location filename="../res/interfaces/dock/Dock.qml" line="815"/>
         <source>Window Split</source>
         <translation>不合并图标</translation>
+    </message>
+    <message>
+        <location filename="../res/interfaces/dock/Dock.qml" line="823"/>
+        <source>Current Workspace Only</source>
+        <translation>仅显示当前工作区的窗口</translation>
     </message>
     <message>
         <source>Sound</source>
