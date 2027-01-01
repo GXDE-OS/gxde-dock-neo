@@ -1,3 +1,10 @@
+gxde-dock-neo (1.0.6-gxde1) stable; urgency=medium
+
+  * Update 'copyleft' years.
+  * Added I18N support.
+
+ -- CharOfString <root@charofstring.cc>  Thu, 31 Dec 2026 19:42:06 -0600
+
 gxde-dock-neo (1.0.5-gxde3) stable; urgency=medium
 
   * Fixed API diff gap on Qt 6.8.
