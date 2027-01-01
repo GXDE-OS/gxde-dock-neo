@@ -1,3 +1,9 @@
+gxde-dock-neo (1.0.6-gxde3) stable; urgency=medium
+
+  * Auto change primary screen.
+
+ -- CharOfString <root@charofstring.cc>  Fri, 01 Jan 2027 04:41:46 -0600
+
 gxde-dock-neo (1.0.6-gxde2) stable; urgency=medium
 
   * Fixed build failure on GXDE OS 25.
