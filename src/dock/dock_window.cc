@@ -299,6 +299,10 @@ void DockWindow::prepareShadowedPopup(QWindow* window) {
   window->installEventFilter(this);
 }
 
+bool DockWindow::placesPopupsByWindow() const {
+  return !x11_ && QLibraryInfo::version() < QVersionNumber(6, 11);
+}
+
 void DockWindow::setWindowRect(QWindow* window, const QRect& rect) {
   if (window == nullptr) return;
   const QRegion mask(rect);

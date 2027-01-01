@@ -85,6 +85,10 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
   /// compositor know them before the first frame.
   Q_INVOKABLE void prepareShadowedPopup(QWindow* window);
 
+  /// Whether Qt places a popup by its window's corner, shadow room and all.
+  /// Since 6.11 it hands a Wayland compositor the item the popup opens on.
+  Q_INVOKABLE bool placesPopupsByWindow() const;
+
   /// Watches the dock window for a button release that never comes.
   bool eventFilter(QObject* watched, QEvent* event) override;
 

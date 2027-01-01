@@ -24,6 +24,12 @@ T.Menu {
   // Qt grows popup windows by negative insets on X11 only; on Wayland the
   // room is padding.
   readonly property int windowMargin: wayland ? shadowMargin : 0
+  // Wayland before Qt 6.11: Qt places the window's corner, and the shadow
+  // room is to be taken off by hand.
+  readonly property bool placedByWindow: DockWindow.placesPopupsByWindow() // qmllint disable unqualified
+  // There, Qt does not open a submenu on the left where the right has no
+  // room either.
+  property bool opensLeft: false
   property bool blurBehind: false
   // Whether any item shows an icon, or can be checked: all texts then
   // start after them.
@@ -54,7 +60,8 @@ T.Menu {
   topPadding: control.look.verticalPadding + windowMargin
   bottomPadding: control.look.verticalPadding + windowMargin
   margins: 0
-  overlap: 0
+  overlap: !placedByWindow ? 0
+           : opensLeft && parent ? parent.width + width : 2 * shadowMargin
   popupType: T.Popup.Window
   leftInset: windowMargin - shadowMargin
   rightInset: windowMargin - shadowMargin
@@ -94,10 +101,11 @@ T.Menu {
     top = Math.max(screen.y, Math.min(top, screen.y + screen.height - size.height))
     const corner = item.mapToGlobal(0, 0)
     anchorPoint.parent = item
-    anchorPoint.x = Math.round(left - corner.x)
+    anchorPoint.x = Math.round(left - corner.x) - (placedByWindow ? shadowMargin : 0)
     // On Wayland the menu goes below the point, itself a pixel high. A menu
     // that then reached a pixel off the screen would be flipped above it.
-    anchorPoint.y = Math.round(top - corner.y) - (wayland ? 1 : 0)
+    anchorPoint.y = Math.round(top - corner.y)
+                    - (placedByWindow ? shadowMargin : wayland ? 1 : 0)
     placeOnOpen = !wayland
     popup(anchorPoint, 0, 0)
   }
@@ -181,7 +189,14 @@ T.Menu {
       window.width = Math.ceil(implicitWidth + insetsWidth)
   }
 
-  onAboutToShow: highlight.placed = false
+  onAboutToShow: {
+    highlight.placed = false
+    if (placedByWindow && parent) {
+      const screen = DockWindow.screenGeometry // qmllint disable unqualified
+      opensLeft = parent.mapToGlobal(parent.width, 0).x + measure().width
+                  > screen.x + screen.width
+    }
+  }
   onOpened: {
     if (placeOnOpen) {
       placeOnOpen = false
