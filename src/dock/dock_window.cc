@@ -23,6 +23,7 @@
 #include <QVersionNumber>
 
 #include "absl/log/log.h"
+#include "src/dock/primary_output.h"
 
 #ifdef HUSKY_USE_VENDORED_LAYERSHELLQT
 #include "lib/3rdparty/layer-shell-qt/src/interfaces/window.h"
@@ -69,6 +70,13 @@ DockWindow::DockWindow(QObject* parent)
     &DockWindow::TrackPrimaryScreen);
   if (x11_) {
     WatchCompositor();
+  } else {
+    primary_output_ = new PrimaryOutput();
+    primary_output_->setParent(this);
+    connect(primary_output_, &PrimaryOutput::NameChanged, this,
+      &DockWindow::TrackPrimaryScreen);
+    connect(qGuiApp, &QGuiApplication::screenAdded, this,
+      &DockWindow::TrackPrimaryScreen);
   }
   lost_release_.setSingleShot(true);
   connect(&lost_release_, &QTimer::timeout, this, &DockWindow::EndLostPress);
@@ -147,7 +155,7 @@ void DockWindow::attach(QQuickWindow* window) {
     window_->installEventFilter(this);
   }
   if (screen_) {
-    window_->setScreen(screen_);
+    MoveToScreen();
   }
 }
 
@@ -255,14 +263,26 @@ QRect DockWindow::ScreenGeometry() const {
   return screen_ ? screen_->geometry() : QRect();
 }
 
+QScreen* DockWindow::PrimaryScreen() const {
+  if (primary_output_ != nullptr) {
+    const QList<QScreen*> screens = QGuiApplication::screens();
+    for (QScreen* screen : screens) {
+      if (screen->name() == primary_output_->Name()) {
+        return screen;
+      }
+    }
+  }
+  return QGuiApplication::primaryScreen();
+}
+
 void DockWindow::TrackPrimaryScreen() {
   if (screen_) {
     disconnect(screen_, nullptr, this, nullptr);
   }
-  screen_ = QGuiApplication::primaryScreen();
+  screen_ = PrimaryScreen();
   if (screen_) {
     if (window_ != nullptr) {
-      window_->setScreen(screen_);
+      MoveToScreen();
     }
     connect(screen_, &QScreen::geometryChanged, this,
       &DockWindow::TrackPrimaryScreen);
@@ -272,6 +292,16 @@ void DockWindow::TrackPrimaryScreen() {
   if (!size_.isEmpty()) {
     place(size_.width(), size_.height());
   }
+}
+
+void DockWindow::MoveToScreen() {
+  if (!x11_ && window_screen_ != screen_ && window_->handle() != nullptr) {
+    EndLostPress();
+    window_->destroy();
+  }
+
+  window_->setScreen(screen_);
+  window_screen_ = screen_;
 }
 
 void DockWindow::place(int width, int height) {

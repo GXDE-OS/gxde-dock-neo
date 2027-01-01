@@ -18,6 +18,8 @@ class QWindow;
 
 namespace dock {
 
+class PrimaryOutput;
+
 /**
  * @brief Places the dock window along one edge of the primary screen and
  *        reserves its space, through layer-shell on Wayland and an EWMH dock
@@ -105,7 +107,12 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
  private:
   bool nativeEventFilter(const QByteArray& event_type, void* message,
                          qintptr* result) override;
+  /// The screen the compositor calls primary, or else the one Qt does.
+  QScreen* PrimaryScreen() const;
   void TrackPrimaryScreen();
+  /// Puts the window on the tracked screen. On Wayland another screen takes
+  /// a new native window, which the next place() shows.
+  void MoveToScreen();
   /// Follows the X11 compositing manager coming and going.
   void WatchCompositor();
   void UpdateComposited();
@@ -120,7 +127,11 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
   QRect Geometry() const;
 
   QQuickWindow* window_ = nullptr;
+  // Null on X11, where Qt knows the primary screen.
+  PrimaryOutput* primary_output_ = nullptr;
   QPointer<QScreen> screen_;
+  // The screen the window was last put on.
+  QPointer<QScreen> window_screen_;
   QSize size_;
   // The panel in the window, and on the screen.
   QRect panel_;

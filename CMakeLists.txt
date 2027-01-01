@@ -256,6 +256,8 @@ set(DOCK_SOURCES
   src/dock/device_usage.cc
   src/dock/dock_window.h
   src/dock/dock_window.cc
+  src/dock/primary_output.h
+  src/dock/primary_output.cc
   src/dock/session.h
   src/dock/session.cc
   src/dock/task_model.h
@@ -456,6 +458,7 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/wlr-foreign-toplevel-management-unstable-v1.xml
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/kywc-toplevel-v1.xml
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/kywc-workspace-v1.xml
+      ${CMAKE_CURRENT_SOURCE_DIR}/protocols/kde-primary-output-v1.xml
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/ext-foreign-toplevel-list-v1.xml
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/ext-image-capture-source-v1.xml
       ${CMAKE_CURRENT_SOURCE_DIR}/protocols/ext-image-copy-capture-v1.xml
