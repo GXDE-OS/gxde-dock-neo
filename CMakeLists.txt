@@ -470,6 +470,13 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
       "${CMAKE_CURRENT_BINARY_DIR}/cmake/libdbusmenu/dbusmenu-build/src"
     )
   endif()
+
+  # Before Qt 6.9 QWindow::winId() is not the wl_surface; the surface comes
+  # from QGuiApplication::platformNativeInterface(), which is in QtGui's
+  # private headers.
+  if(QT_VERSION_MAJOR EQUAL 6 AND QT_VERSION_MINOR LESS 9)
+    target_include_directories(GxdeDock PRIVATE ${Qt6Gui_PRIVATE_INCLUDE_DIRS})
+  endif()
 else()
   if(ANDROID)
     message(FATAL_ERROR "Ewwww... This will never work in Android...")

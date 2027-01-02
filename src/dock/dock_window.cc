@@ -21,6 +21,11 @@
 #include <QScreen>
 #include <QStringList>
 #include <QVersionNumber>
+#include <QtGlobal>
+
+#if QT_VERSION < QT_VERSION_CHECK(6, 9, 0)
+#include "qpa/qplatformnativeinterface.h"
+#endif
 
 #include "absl/log/log.h"
 #include "src/dock/primary_output.h"
@@ -173,13 +178,26 @@ bool DockWindow::eventFilter(QObject* watched, QEvent* event) {
     auto* popup = qobject_cast<QWindow*>(watched);
     if (popup != nullptr && popup->isExposed()) {
       popup->removeEventFilter(this);
-      // The window id is the wl_surface since Qt 6.9, and only a number
-      // before, where nothing public gives the surface: the blur is off
-      // during the fade there.
+      // The window id is the wl_surface since Qt 6.9. Before that it is a
+      // dummy id, and the platform interface gives the surface, through
+      // QtGui's private header: the blur would be off the panel during
+      // the fade there without this commit.
+      wl_surface* surface = nullptr;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
       static const bool id_is_surface =
         QLibraryInfo::version() >= QVersionNumber(6, 9);
       if (id_is_surface && popup->winId() != 0) {
-        wl_surface_commit(reinterpret_cast<wl_surface*>(popup->winId()));
+        surface = reinterpret_cast<wl_surface*>(popup->winId());
+      }
+#else
+      if (QPlatformNativeInterface* native =
+            QGuiApplication::platformNativeInterface()) {
+        surface = static_cast<wl_surface*>(
+          native->nativeResourceForWindow("surface", popup));
+      }
+#endif
+      if (surface != nullptr) {
+        wl_surface_commit(surface);
       }
     }
   }
