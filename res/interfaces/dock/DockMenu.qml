@@ -153,10 +153,15 @@ T.Menu {
   // screen edge. It has to know before it first places the window.
   function excludeShadow() {
     const window = ownWindow()
-    if (!wayland || !window)
+    if (!wayland || !window) {
       return
-    DockWindow.prepareShadowedPopup(window) // qmllint disable unqualified
-    Gx.WindowEffects.setWindowMargins(window, shadowMargin, shadowMargin, shadowMargin, shadowMargin)
+    }
+
+    DockWindow.prepareShadowedPopup(window, parent === anchorPoint) // qmllint disable unqualified
+    if (!DockWindow.popupMarginsComeLate()) { // qmllint disable unqualified
+      Gx.WindowEffects.setWindowMargins(window, shadowMargin, shadowMargin, shadowMargin, shadowMargin)
+    }
+
     // Qt hands what is over a submenu to the submenu, and would count its
     // shadow room.
     background.parent.containmentMask = panel

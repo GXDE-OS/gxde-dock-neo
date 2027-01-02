@@ -85,12 +85,17 @@ class DockWindow : public QObject, public QAbstractNativeEventFilter {
 
   /// Prepares a Wayland popup that draws its own shadow, before it shows:
   /// creates its native window, for its margins to be set on, and has the
-  /// compositor know them before the first frame.
-  Q_INVOKABLE void prepareShadowedPopup(QWindow* window);
+  /// compositor know them before the first frame. A @p placed one is on the
+  /// screen already, and stays where it is put.
+  Q_INVOKABLE void prepareShadowedPopup(QWindow* window, bool placed);
 
   /// Whether Qt places a popup by its window's corner, shadow room and all.
   /// Since 6.11 it hands a Wayland compositor the item the popup opens on.
   Q_INVOKABLE bool placesPopupsByWindow() const;
+
+  /// Whether the compositor learns a popup's margins only with the frame that
+  /// maps it. flakewm would then blur beside the panel during the fade-in.
+  Q_INVOKABLE bool popupMarginsComeLate() const;
 
   /// Watches the dock window for a button release that never comes.
   bool eventFilter(QObject* watched, QEvent* event) override;

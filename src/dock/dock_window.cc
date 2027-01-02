@@ -173,12 +173,7 @@ bool DockWindow::eventFilter(QObject* watched, QEvent* event) {
     auto* popup = qobject_cast<QWindow*>(watched);
     if (popup != nullptr && popup->isExposed()) {
       popup->removeEventFilter(this);
-      // The window id is the wl_surface since Qt 6.9, and only a number
-      // before, where nothing public gives the surface: the blur is off
-      // during the fade there.
-      static const bool id_is_surface =
-        QLibraryInfo::version() >= QVersionNumber(6, 9);
-      if (id_is_surface && popup->winId() != 0) {
+      if (!popupMarginsComeLate() && popup->winId() != 0) {
         wl_surface_commit(reinterpret_cast<wl_surface*>(popup->winId()));
       }
     }
@@ -324,14 +319,22 @@ void DockWindow::place(int width, int height) {
   }
 }
 
-void DockWindow::prepareShadowedPopup(QWindow* window) {
+void DockWindow::prepareShadowedPopup(QWindow* window, bool placed) {
   if (window == nullptr || x11_) return;
+  if (popupMarginsComeLate()) {
+    window->setProperty("_q_waylandPopupConstraintAdjustment",
+      placed ? QVariant(0U) : QVariant());
+  }
   if (window->handle() == nullptr) window->create();
   window->installEventFilter(this);
 }
 
 bool DockWindow::placesPopupsByWindow() const {
   return !x11_ && QLibraryInfo::version() < QVersionNumber(6, 11);
+}
+
+bool DockWindow::popupMarginsComeLate() const {
+  return !x11_ && QLibraryInfo::version() < QVersionNumber(6, 9);
 }
 
 void DockWindow::setWindowRect(QWindow* window, const QRect& rect) {
