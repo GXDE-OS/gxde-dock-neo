@@ -1,3 +1,9 @@
+gxde-dock-neo (1.0.6-gxde4) stable; urgency=medium
+
+  * Fixed the issue that blur region overflow on Debian 13/Qt 6.8.0.
+
+ -- CharOfString <root@charofstring.cc>  Sat, 02 Jan 2027 01:36:44 -0600
+
 gxde-dock-neo (1.0.6-gxde3) stable; urgency=medium
 
   * Auto change primary screen.
