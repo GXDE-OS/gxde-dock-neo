@@ -44,7 +44,7 @@ Depends: ${shlibs:Depends},
  libkf6service-bin,
  gxde-sni-server
 Recommends: gnome-menus,
- onboard | kylin-virtual-keyboard
+ kylin-virtual-keyboard | onboard
 Provides: gxde-dock (= 6.0.54),
  gxde-dock-onboard-plugin (= 6.0.54)
 Conflicts: gxde-dock,
