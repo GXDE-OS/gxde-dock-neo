@@ -7,7 +7,7 @@ gxde-dock-neo (1.0.6-gxde4) stable; urgency=medium
     so flakewm takes the margins in before the fade and does not blur
     beside the menu panel.
 
- -- shenmo <shenmo@spark-app.store>  Fri, 02 Jan 2027 09:53:00 +0800
+ -- shenmo <shenmo@spark-app.store>  Sat, 02 Jan 2027 12:34:00 +0800
 
 gxde-dock-neo (1.0.6-gxde3) stable; urgency=medium
 
